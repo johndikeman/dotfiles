@@ -83,16 +83,11 @@
   services.dude-agent = {
     enable = true;
 
-    # the fixed-schedule main agent timer is superseded by the event-driven
-    # wait system (john: the ai-tasks wait function was meant to replace it
-    # entirely). explicit for clarity; timer.enable defaults false anyway.
-    timer.enable = false;
-
-    # event-driven wakeups: every 15 minutes the wait runner checks all wait
-    # functions (ai-tasks.md watcher etc.) and invokes the agent when one
-    # fires. overlapping ticks are locked/skipped while an agent runs.
-    waitTimer.enable = true;
-    waitTimer.interval = "*:0/15";
+    # the dispatcher polls quickly and fires only after seven quiet minutes.
+    fileWatch.pollIntervalMs = 5000;
+    fileWatch.quietPeriodMs = 420000;
+    environmentFiles = [ "/home/ubuntu/dude-workspace/.env" ];
+    notifyChannelId = "876956553427693571";
 
     # weekly meal planner: sunday 10:00 cdt — reads the recipes vault,
     # pantry state and discord feedback, writes the plan + shopping list
@@ -111,18 +106,4 @@
     ];
   };
 
-  # dude2: dispatcher-centric multi-agent runtime, separate branch of the
-  # dude repo (imported as a sibling flake input). runs alongside dude1
-  # without touching its state — separate config dir (~/.config/dude2),
-  # workspace, discord bot token (op://AI/dude 2 discord token/password),
-  # and unit names (dude2-dispatch + dude2-wait timer). all state paths
-  # are env-configurable via the module; see dude2 branch flake.nix.
-  services.dude2-agent = {
-    enable = true;
-    # dude2-wait is still the unwired placeholder in the module (ExecStart
-    # runs `dude-agent --help` with no env) and fails every timer tick
-    # (first seen 2026-11-14). disable until the wait bridge is properly
-    # designed — the dispatcher handles discord triggers itself.
-    waitTimer.enable = false;
-  };
 }
