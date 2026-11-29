@@ -119,10 +119,19 @@
   # are env-configurable via the module; see dude2 branch flake.nix.
   services.dude2-agent = {
     enable = true;
-    # dude2-wait is still the unwired placeholder in the module (ExecStart
-    # runs `dude-agent --help` with no env) and fails every timer tick
-    # (first seen 2026-11-14). disable until the wait bridge is properly
-    # designed — the dispatcher handles discord triggers itself.
+    # coexistence module (dude PR #132): runs the dude2 dispatcher beside v1.
+    # the module's own stop list retires the legacy dude2-wait placeholder —
+    # no explicit waitTimer override needed for that anymore (kept as a no-op
+    # for module-revision compat).
     waitTimer.enable = false;
+
+    # fallback channel for typing + replies from runs that have no discord
+    # origin, and for failure notifications (a kimi 402 during the 2026-11-29
+    # credit outage produced zero output anywhere — never again).
+    notifyChannelId = "876956553427693571";
+
+    # keep the same env file the dispatcher was consuming via a manual
+    # drop-in override; now declared so it survives module redeploys.
+    environmentFiles = [ "/home/ubuntu/.config/dude/.env" ];
   };
 }
