@@ -6,6 +6,7 @@
   home.username = "ubuntu";
   home.homeDirectory = "/home/ubuntu";
 
+
   # This value determines the Home Manager release that your configuration is
   # compatible with. This helps avoid breakage when a new Home Manager release
   # introduces backwards incompatible changes.
@@ -133,5 +134,11 @@
     # keep the same env file the dispatcher was consuming via a manual
     # drop-in override; now declared so it survives module redeploys.
     environmentFiles = [ "/home/ubuntu/.config/dude/.env" ];
+
+    # pi custom model overrides, now declarative (dude PR #133 piModelsJson).
+    # deepseek-v4.1-flash-1017 = dude2 primary; kimi kept with the maxTokens
+    # credit-affordability cap; verda apiKey comes from $VERDA_API_KEY in the
+    # env file above so no secrets live in this repo or the nix store.
+    piModelsJson = import ./pi-models.json.nix;
   };
 }
