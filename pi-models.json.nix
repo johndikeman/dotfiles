@@ -58,7 +58,9 @@
         input = [ "text" "image" ];
         contextWindow = 1048576;
         maxTokens = 65536;
-        cost = { input = 0.00000015; output = 0.0000006; cacheRead = 0.000000003; cacheWrite = 0.000000003; };
+        # pi divides these USD-per-1M-token rates by 1e6 (see calculateCost).
+        # openrouter's per-token prices (1.5e-7 / 6e-7 / 3e-9) scaled to /1M.
+        cost = { input = 0.15; output = 0.6; cacheRead = 0.003; cacheWrite = 0.003; };
         thinkingLevelMap = { off = null; minimal = null; low = "low"; medium = "medium"; high = "high"; xhigh = null; max = "max"; };
         compat = { supportsDeveloperRole = false; thinkingFormat = "openrouter"; };
       }
