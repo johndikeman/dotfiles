@@ -91,6 +91,40 @@ http:
     - ::1
 HA_CONFIG
       fi
+
+      # HA moved HTTP settings into .storage/http: YAML changes are staged as a
+      # "pending" trial and auto-reverted after 5 minutes unless promoted. On a
+      # fresh install that would revert to the default port (8123, occupied by
+      # langfuse) and lose the proxy settings. Pre-seed the stable slot once so
+      # HA starts directly with our values.
+      if [ ! -e "${configDir}/.storage/http" ]; then
+        run mkdir -p "${configDir}/.storage"
+        run cat > "${configDir}/.storage/http" <<HA_HTTP
+{
+  "version": 3,
+  "minor_version": 1,
+  "key": "http",
+  "data": {
+    "stable": {
+      "server_port": ${toString cfg.port},
+      "server_host": [ "${cfg.bindAddress}" ],
+      "use_x_forwarded_for": true,
+      "trusted_proxies": [ "127.0.0.1/32", "::1/128" ],
+      "cors_allowed_origins": [ "https://cast.home-assistant.io" ],
+      "login_attempts_threshold": -1,
+      "ip_ban_enabled": true,
+      "ssl_profile": "intermediate_v6",
+      "use_x_frame_options": true,
+      "created_at": "1970-01-01T00:00:00+00:00",
+      "error": null,
+      "error_message": null
+    },
+    "pending": null,
+    "yaml_migration_done": true
+  }
+}
+HA_HTTP
+      fi
     '';
 
     home.file.".config/homeassistant/compose.yaml".text = ''
