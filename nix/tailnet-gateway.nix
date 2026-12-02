@@ -65,8 +65,13 @@ let
     }
   '';
 
+  # NOTE: `http://127.0.0.1:8088 { ... }` is a Caddy *host matcher* as well as
+  # a listener, so tailscale serve (which forwards the ts.net Host header) got
+  # an empty 200. use a bare port + explicit `bind` to listen on loopback while
+  # accepting any Host header.
   renderListener = port: upstream: ''
-    http://${cfg.listenAddress}:${port} {
+    :${port} {
+      bind ${cfg.listenAddress}
       reverse_proxy ${upstream}
     }
   '';
@@ -80,7 +85,8 @@ let
       }
     }
 
-    http://${cfg.listenAddress}:${toString cfg.httpPort} {
+    :${toString cfg.httpPort} {
+      bind ${cfg.listenAddress}
     ${lib.concatMapStringsSep "\n" renderRoute cfg.routes}
     }
 
