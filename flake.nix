@@ -71,18 +71,46 @@
             let
               hm = self.homeConfigurations."ubuntu".config;
               svc = hm.systemd.user.services.home-assistant;
-              serve = hm.systemd.user.services.home-assistant-tailscale-serve;
               composeFile = hm.home.file.".config/homeassistant/compose.yaml".source;
             in
             assert builtins.elem "default.target" svc.Install.WantedBy;
-            assert hm.systemd.user.services ? home-assistant-tailscale-serve;
             assert builtins.any (line: builtins.match ".*podman-compose.* up" line != null) svc.Service.ExecStart;
             assert builtins.any (line: builtins.match ".*podman.*" line != null) svc.Service.Environment;
-            assert builtins.any (line: builtins.match ".*tailscale serve.*--https=8443.*" line != null) serve.Service.ExecStart;
             pkgs.runCommand "homeassistant-module-check" { nativeBuildInputs = [ pkgs.gnugrep ]; } ''
               grep -q "network_mode: host" ${composeFile}
               grep -q "homeassistant:/config" ${composeFile}
               grep -q "graphroot = .*/.local/share/containers/storage" ${hm.home.file.".config/containers/storage.conf".source}
+              touch $out
+            '';
+
+          # tailnet gateway: one caddy process in front of the local services,
+          # with tailscale serve mapping 443/8443 to it. validates the generated
+          # Caddyfile with caddy itself (no network needed).
+          tailnet-gateway-module =
+            let
+              hm = self.homeConfigurations."ubuntu".config;
+              gw = hm.systemd.user.services.tailnet-gateway;
+              serve = hm.systemd.user.services.tailnet-gateway-tailscale-serve;
+              caddyfile = hm.home.file.".config/caddy/Caddyfile".source;
+            in
+            assert builtins.elem "default.target" gw.Install.WantedBy;
+            assert builtins.elem "default.target" serve.Install.WantedBy;
+            # HA must not register its own :8443 serve root while the gateway owns it.
+            assert !(hm.systemd.user.services ? home-assistant-tailscale-serve);
+            assert builtins.any (line: builtins.match ".*tailscale serve.*--https=443.*" line != null) serve.Service.ExecStart;
+            assert builtins.any (line: builtins.match ".*tailscale serve.*--https=8443.*" line != null) serve.Service.ExecStart;
+            pkgs.runCommand "tailnet-gateway-module-check" {
+              nativeBuildInputs = [
+                pkgs.gnugrep
+                pkgs.caddy
+              ];
+            } ''
+              grep -q "route /review/\\*" ${caddyfile}
+              grep -q "uri strip_prefix /review" ${caddyfile}
+              grep -q "reverse_proxy http://127.0.0.1:4723" ${caddyfile}
+              grep -q "reverse_proxy http://127.0.0.1:8124" ${caddyfile}
+              grep -q "redir \* https://{host}:8443/ 302" ${caddyfile}
+              XDG_DATA_HOME=$TMPDIR XDG_CONFIG_HOME=$TMPDIR caddy validate --config ${caddyfile} --adapter caddyfile
               touch $out
             '';
         }
