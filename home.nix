@@ -1,7 +1,10 @@
 { config, pkgs, ... }:
 
 {
-  imports = [ ./nix/homeassistant.nix ];
+  imports = [
+    ./nix/homeassistant.nix
+    ./nix/tailnet-gateway.nix
+  ];
 
   # Home Manager needs a bit of information about you and the paths it should
   # manage.
@@ -100,7 +103,55 @@
   # route on the GL-MT6000 before HA can reach the Hue bridge. see task doc.
   services.homeassistantContainer = {
     enable = true;
-    tailscaleServe.httpsPort = 8443;
+    # the tailnet gateway owns tailscale serve now, so HA does not register
+    # its own :8443 mapping (would fight over the same serve root handler).
+    tailscaleServe.enable = false;
+  };
+
+  # Single Caddy entrypoint for tailnet services. tailscale serve terminates
+  # TLS and forwards here; see nix/tailnet-gateway.nix for the routing design.
+  #
+  # - main listener (:8088 -> tailnet :443): path routes
+  #     /            session reviewer (backwards compatible)
+  #     /review/*    same reviewer under a stable namespace
+  #     /ha          302 -> :8443 (HA cannot be hosted under a subpath)
+  # - extra listener (:8089 -> tailnet :8443): Home Assistant at its own root
+  services.tailnetGateway = {
+    enable = true;
+    routes = [
+      {
+        path = "/review";
+        redirect = "/review/";
+      }
+      {
+        path = "/review/*";
+        upstream = "http://127.0.0.1:4723";
+        stripPrefix = "/review";
+      }
+      {
+        path = "/ha";
+        redirect = "https://{host}:8443/";
+        status = 302;
+      }
+      {
+        path = "/ha/*";
+        redirect = "https://{host}:8443/";
+        status = 302;
+      }
+      {
+        path = "/";
+        upstream = "http://127.0.0.1:4723";
+      }
+    ];
+
+    extraListeners = {
+      "8089" = "http://127.0.0.1:8124";
+    };
+
+    tailscaleServe.https = {
+      "443" = 8088;
+      "8443" = 8089;
+    };
   };
 
   # Let Home Manager install and manage itself.
