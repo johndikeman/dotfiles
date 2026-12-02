@@ -149,6 +149,11 @@ for k, v in pairs(macos_binds) do
 end
 
 hl.bind(mod .. " + q", hl.dsp.window.close())
+
+-- macOS-esque quickshell control center (top-right island)
+hl.bind(mod .. " + SHIFT + c", hl.dsp.exec_cmd("quickshell ipc -c control-center call controlCenter toggle"))
+hl.bind(mod .. " + SHIFT + e", hl.dsp.exec_cmd("easyeffects"))
+
 hl.bind(mod .. " + m", hl.dsp.exit())
 
 -- Focus
