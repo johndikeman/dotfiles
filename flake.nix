@@ -74,7 +74,7 @@
               composeFile = hm.home.file.".config/homeassistant/compose.yaml".source;
             in
             assert builtins.elem "default.target" svc.Install.WantedBy;
-            assert builtins.any (line: builtins.match ".*podman-compose.* up" line != null) svc.Service.ExecStart;
+            assert builtins.any (line: builtins.match ".*podman-compose.* up -d" line != null) svc.Service.ExecStart;
             assert builtins.any (line: builtins.match ".*podman.*" line != null) svc.Service.Environment;
             pkgs.runCommand "homeassistant-module-check" { nativeBuildInputs = [ pkgs.gnugrep ]; } ''
               grep -q "network_mode: host" ${composeFile}
@@ -110,6 +110,11 @@
               grep -q "reverse_proxy http://127.0.0.1:4723" ${caddyfile}
               grep -q "reverse_proxy http://127.0.0.1:8124" ${caddyfile}
               grep -q "redir \* https://{host}:8443/ 302" ${caddyfile}
+              # listeners must bind loopback but accept any Host header: tailscale
+              # serve forwards the ts.net hostname, so a 127.0.0.1 host matcher
+              # would silently return an empty 200 for every tailnet request.
+              grep -q "bind 127.0.0.1" ${caddyfile}
+              ! grep -q "http://127.0.0.1:8088 {" ${caddyfile}
               XDG_DATA_HOME=$TMPDIR XDG_CONFIG_HOME=$TMPDIR caddy validate --config ${caddyfile} --adapter caddyfile
               touch $out
             '';

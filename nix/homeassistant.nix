@@ -154,9 +154,15 @@ HA_HTTP
         Wants = [ "network-online.target" ];
       };
       Service = {
+        # podman-compose `up` without -d exits after starting the container, which
+        # made systemd reap the unit (and its cgroup, killing conmon/HA). run
+        # detached, keep the unit active via oneshot/RemainAfterExit, and let
+        # podman's `restart: unless-stopped` policy supervise the container.
+        Type = "oneshot";
+        RemainAfterExit = true;
         # `-` = best effort: start still works from the local image if offline.
         ExecStartPre = "-${compose} pull";
-        ExecStart = "${compose} up";
+        ExecStart = "${compose} up -d";
         ExecStop = "${compose} down";
         Restart = "on-failure";
         RestartSec = 10;
