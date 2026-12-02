@@ -54,6 +54,10 @@
   # Enable networking
   networking.networkmanager.enable = true;
 
+  # Bluetooth for headphones, keyboards and the quickshell control center.
+  hardware.bluetooth.enable = true;
+  hardware.bluetooth.powerOnBoot = true;
+
   # Set your time zone.
   time.timeZone = "America/Chicago";
 
