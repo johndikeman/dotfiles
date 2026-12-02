@@ -73,10 +73,13 @@ PanelWindow {
     }
 
     onShownChanged: {
-        if (shown)
+        if (shown) {
             wifi.startScan();
-        else
+            bt.startScan();
+        } else {
             wifi.stopScan();
+            bt.stopScan();
+        }
     }
 
     Item {
@@ -211,6 +214,18 @@ PanelWindow {
             // ---- wifi -------------------------------------------------
             WifiSection {
                 id: wifi
+                Layout.fillWidth: true
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 1
+                color: Qt.alpha(theme.text, 0.08)
+            }
+
+            // ---- bluetooth --------------------------------------------
+            BluetoothSection {
+                id: bt
                 Layout.fillWidth: true
             }
 

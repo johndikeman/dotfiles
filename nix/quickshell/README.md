@@ -4,7 +4,8 @@ A small macOS-style floating island in the top-right corner of the screen.
 Click the pill (or press `SUPER+SHIFT+C`) and it expands into a control center:
 
 - wifi on/off + scan + connect (open, saved, WPA/WPA2/SAE password prompt)
-- bluetooth on/off
+- bluetooth on/off + scan, nearby/saved device list with battery, pair/connect,
+  and a `use audio` action that makes a connected headset/speaker the default sink
 - master output volume + mute
 - output and input device pickers
 - per-application volume and per-application output routing (move a stream to
@@ -94,4 +95,4 @@ off in `hyprland.nix`.
 - `Osd.qml` — brightness/volume HUD + IPC (`osd show/...`)
 - `OsdConfig.qml.in` — generated OSD position/timeout config
 - `Theme.qml.in` — base16 template filled by nix
-- `components/` — tiles, sliders, wifi and audio sections
+- `components/` — tiles, sliders, wifi/bluetooth/audio sections
