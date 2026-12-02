@@ -61,6 +61,29 @@
         };
       };
 
-      checks = builtins.mapAttrs (system: deployLib: deployLib.deployChecks self.deploy) deploy-rs.lib;
+      checks = builtins.mapAttrs (
+        system: deployLib:
+        deployLib.deployChecks self.deploy
+        // {
+          # cheap eval-time regression check for the home-assistant module:
+          # catches a broken compose file/unit wiring without pulling the image.
+          homeassistant-module =
+            let
+              hm = self.homeConfigurations."ubuntu".config;
+              svc = hm.systemd.user.services.home-assistant;
+              serve = hm.systemd.user.services.home-assistant-tailscale-serve;
+              composeFile = hm.home.file.".config/homeassistant/compose.yaml".source;
+            in
+            assert builtins.elem "default.target" svc.Install.WantedBy;
+            assert hm.systemd.user.services ? home-assistant-tailscale-serve;
+            assert builtins.any (line: builtins.match ".*docker-compose.* up" line != null) svc.Service.ExecStart;
+            assert builtins.any (line: builtins.match ".*tailscale serve.*--https=8443.*" line != null) serve.Service.ExecStart;
+            pkgs.runCommand "homeassistant-module-check" { nativeBuildInputs = [ pkgs.gnugrep ]; } ''
+              grep -q "network_mode: host" ${composeFile}
+              grep -q "homeassistant:/config" ${composeFile}
+              touch $out
+            '';
+        }
+      ) deploy-rs.lib;
     };
 }

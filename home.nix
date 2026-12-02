@@ -1,6 +1,8 @@
 { pkgs, ... }:
 
 {
+  imports = [ ./nix/homeassistant.nix ];
+
   # Home Manager needs a bit of information about you and the paths it should
   # manage.
   home.username = "ubuntu";
@@ -76,6 +78,15 @@
       "ubuntu"
       "root"
     ];
+  };
+
+  # Home Assistant for the Hue lights. runs the official container under
+  # docker compose; UI is localhost-only and proxied on the tailnet at :8443.
+  # john still needs to advertise the home LAN as a tailscale subnet route on
+  # the GL-MT6000 before HA can reach the Hue bridge. see task doc.
+  services.homeassistantContainer = {
+    enable = true;
+    tailscaleServe.httpsPort = 8443;
   };
 
   # Let Home Manager install and manage itself.
