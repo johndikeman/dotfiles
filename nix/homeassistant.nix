@@ -1,0 +1,154 @@
+# Home Assistant on the home-manager VPS.
+#
+# Home Assistant has no first-class home-manager module, so this runs the
+# official container through docker compose as a systemd user service. host
+# networking is deliberate: HA uses mDNS/SSDP discovery for Hue, Cast, etc.
+# the web UI is bound to localhost and exposed on the tailnet with
+# `tailscale serve`, so it is never reachable from the public internet.
+{ config, lib, pkgs, ... }:
+
+let
+  cfg = config.services.homeassistantContainer;
+  configDir = "${config.home.homeDirectory}/.homeassistant";
+  composeFile = "${config.xdg.configHome}/homeassistant/compose.yaml";
+  # prefer the distro tailscale CLI so its version matches the running
+  # tailscaled; fall back to nixpkgs for portability.
+  tailscale =
+    if builtins.pathExists "/usr/bin/tailscale"
+    then "/usr/bin/tailscale"
+    else "${pkgs.tailscale}/bin/tailscale";
+  compose = "${pkgs.docker-compose}/bin/docker-compose --file ${composeFile}";
+in
+{
+  options.services.homeassistantContainer = {
+    enable = lib.mkEnableOption "Home Assistant (official container, docker compose)";
+
+    port = lib.mkOption {
+      type = lib.types.port;
+      # 8123 is occupied by the langfuse clickhouse container on this VPS.
+      default = 8124;
+      description = "Port Home Assistant listens on inside the host network.";
+    };
+
+    bindAddress = lib.mkOption {
+      type = lib.types.str;
+      default = "127.0.0.1";
+      description = ''
+        Address the Home Assistant web UI binds to. keep the default unless
+        you have a specific reason; the tailscale serve proxy expects localhost.
+      '';
+    };
+
+    image = lib.mkOption {
+      type = lib.types.str;
+      default = "ghcr.io/home-assistant/home-assistant:stable";
+      description = "Container image to run.";
+    };
+
+    timezone = lib.mkOption {
+      type = lib.types.str;
+      default = config.home.sessionVariables.TZ or "America/Chicago";
+      description = "TZ passed to the container.";
+    };
+
+    tailscaleServe = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Expose the UI on the tailnet via `tailscale serve` (HTTPS).";
+      };
+
+      httpsPort = lib.mkOption {
+        type = lib.types.port;
+        default = 8443;
+        description = ''
+          Tailscale serve HTTPS port. 443 is already used by the session
+          reviewer on this VPS, hence the default 8443.
+        '';
+      };
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
+    # HA rewrites configuration.yaml after onboarding, so only seed it when it
+    # does not exist yet. everything else lives in the bind-mounted config dir.
+    home.activation.homeassistantConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      run mkdir -p "${configDir}" "${dirOf composeFile}"
+      if [ ! -e "${configDir}/configuration.yaml" ]; then
+        run cat > "${configDir}/configuration.yaml" <<'HA_CONFIG'
+# seeded by home-manager; Home Assistant owns this file after first start.
+# UI deliberately listens on localhost only and is proxied over tailscale.
+default_config:
+
+http:
+  server_host: ${cfg.bindAddress}
+  server_port: ${toString cfg.port}
+  # tailscale serve connects over loopback and sets X-Forwarded-For; without
+  # this HA rejects every request from it with 400 Bad Request.
+  use_x_forwarded_for: true
+  trusted_proxies:
+    - 127.0.0.1
+    - ::1
+HA_CONFIG
+      fi
+    '';
+
+    home.file.".config/homeassistant/compose.yaml".text = ''
+      services:
+        homeassistant:
+          container_name: homeassistant
+          image: ${cfg.image}
+          network_mode: host
+          volumes:
+            - ${configDir}:/config
+            - /etc/localtime:/etc/localtime:ro
+          environment:
+            TZ: ${cfg.timezone}
+          restart: unless-stopped
+          stop_grace_period: 60s
+    '';
+
+    systemd.user.services.home-assistant = {
+      Unit = {
+        Description = "Home Assistant";
+        After = [ "network-online.target" ];
+        Wants = [ "network-online.target" ];
+      };
+      Service = {
+        # `-` = best effort: start still works from the local image if offline.
+        ExecStartPre = "-${compose} pull";
+        ExecStart = "${compose} up";
+        ExecStop = "${compose} down";
+        Restart = "on-failure";
+        RestartSec = 10;
+        TimeoutStartSec = 600;
+        TimeoutStopSec = 120;
+      };
+      Install.WantedBy = [ "default.target" ];
+    };
+
+    systemd.user.services.home-assistant-tailscale-serve = lib.mkIf cfg.tailscaleServe.enable {
+      Unit = {
+        Description = "Expose Home Assistant on the tailnet via tailscale serve";
+        After = [ "home-assistant.service" ];
+        Wants = [ "home-assistant.service" ];
+      };
+      Service = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        ExecStart = "${tailscale} serve --bg --yes --https=${toString cfg.tailscaleServe.httpsPort} http://${cfg.bindAddress}:${toString cfg.port}";
+        # tailscale serve has no stable per-port "off" subcommand across
+        # versions; leave the proxy registered so the UI returns 502 (not a
+        # public port) when HA is stopped, and only clear it on explicit disable.
+      };
+      Install.WantedBy = [ "default.target" ];
+    };
+
+    home.activation.homeassistantNotice = lib.mkIf cfg.tailscaleServe.enable (lib.hm.dag.entryAfter [ "homeassistantConfig" ] ''
+      if [ -z "''${HOMEASSISTANT_NOTICE_SHOWN:-}" ]; then
+        verboseEcho "Home Assistant is served on the tailnet at https://<this-host>.<tailnet>.ts.net:${toString cfg.tailscaleServe.httpsPort} (create the admin account on first visit)"
+        export HOMEASSISTANT_NOTICE_SHOWN=1
+      fi
+    '');
+  };
+}
