@@ -35,7 +35,9 @@ ColumnLayout {
     }
 
     // Keep the panel compact; connected/saved devices sort to the top.
-    property var visibleDevices: devices.filter(d => d.name || d.deviceName).slice(0, 5)
+    property var visibleDevices: (adapter && adapter.enabled)
+        ? devices.filter(d => d.name || d.deviceName).slice(0, 5)
+        : []
     property var pendingDevice: null
 
     function normalise(value) {
