@@ -24,16 +24,25 @@ let
     lib.mapAttrs' (name: value: lib.nameValuePair name value) palette
   );
 
+  osdConfig = pkgs.replaceVars ./quickshell/OsdConfig.qml.in {
+    osdPosition = cfg.osd.position;
+    osdTimeout = toString cfg.osd.timeout;
+    osdMargin = toString cfg.osd.margin;
+    osdEnabled = lib.boolToString cfg.osd.enable;
+    controlCenterEnabled = lib.boolToString cfg.controlCenter.enable;
+  };
+
   configDir = pkgs.runCommand "quickshell-control-center-config" { } ''
     mkdir -p $out
     cp -r ${./quickshell}/. $out/
-    rm -f $out/Theme.qml.in
+    rm -f $out/Theme.qml.in $out/OsdConfig.qml.in
     cp ${theme} $out/Theme.qml
+    cp ${osdConfig} $out/OsdConfig.qml
   '';
 in
 {
   options.programs.quickshellControlCenter = {
-    enable = lib.mkEnableOption "macOS-style quickshell control center";
+    enable = lib.mkEnableOption "macOS-style quickshell control center and OSD";
 
     autostart = lib.mkOption {
       type = lib.types.bool;
@@ -54,6 +63,48 @@ in
         Optional base16 palette override. Defaults to the active nix-colors
         `config.colorScheme.palette`, so theme switching keeps working.
       '';
+    };
+
+    controlCenter = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Show the clickable top-right pill and enable the control center panel.";
+      };
+    };
+
+    osd = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Enable the brightness/volume HUD.";
+      };
+
+      position = lib.mkOption {
+        type = lib.types.enum [
+          "top-left"
+          "top-center"
+          "top-right"
+          "center"
+          "bottom-left"
+          "bottom-center"
+          "bottom-right"
+        ];
+        default = "top-center";
+        description = "Where the brightness/volume HUD appears.";
+      };
+
+      timeout = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 1200;
+        description = "How long the HUD stays visible, in milliseconds.";
+      };
+
+      margin = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 24;
+        description = "Distance from the screen edge for anchored HUD positions.";
+      };
     };
   };
 

@@ -12,6 +12,7 @@
     ./nix/fish.nix
     ./nix/neovim.nix
     ./nix/hyprland.nix
+    ./nix/dunst.nix
     ./nix/quickshell.nix
     ./nix/steam-desktop-override.nix
   ];

@@ -11,6 +11,36 @@ Click the pill (or press `SUPER+SHIFT+C`) and it expands into a control center:
 - per-application volume and per-application output routing (move a stream to
   another sink with `pactl move-sink-input`)
 - shortcuts to EasyEffects and pavucontrol
+- a small animated brightness/volume HUD (OSD) driven by the keyboard keys
+
+## brightness / volume OSD
+
+`Osd.qml` is a tiny non-focusable layer-shell overlay with an icon, label,
+percentage and progress bar. It is driven through IPC:
+
+```sh
+quickshell ipc -c control-center call osd show volume 42 0
+quickshell ipc -c control-center call osd show brightness 70 0
+quickshell ipc -c control-center call osd show kbd-brightness 30 0
+```
+
+`scripts/osd-helper.sh` wraps that call and falls back to a themed dunst
+notification with a progress bar when quickshell is not running. The
+`brightnessbuttons.sh` and `volume.sh` scripts use it, so the `XF86` keys show
+the HUD without any extra Hyprland bindings.
+
+Position, timeout and margins are module options:
+
+```nix
+programs.quickshellControlCenter = {
+  osd.position = "top-center"; # top-left/top-center/top-right/center/bottom-*
+  osd.timeout = 1200;
+  osd.margin = 24;
+};
+```
+
+Set `programs.quickshellControlCenter.controlCenter.enable = false` on machines
+that only want the HUD (e.g. a laptop without the full control-center button).
 
 ## integration
 
@@ -62,5 +92,7 @@ off in `hyprland.nix`.
 - `shell.qml` — `ShellRoot`, owns the open/closed state
 - `Trigger.qml` — always-visible top-right pill
 - `ControlCenter.qml` — animated panel + IPC (`controlCenter toggle/open/close`)
+- `Osd.qml` — brightness/volume HUD + IPC (`osd show/...`)
+- `OsdConfig.qml.in` — generated OSD position/timeout config
 - `Theme.qml.in` — base16 template filled by nix
 - `components/` — tiles, sliders, wifi/bluetooth/audio sections
