@@ -29,7 +29,11 @@ let
     options = {
       path = lib.mkOption {
         type = lib.types.str;
-        description = "Caddy path matcher, e.g. `/review/*`. order is preserved.";
+        description = ''
+        Caddy path matcher, e.g. `/review/*`. order is preserved. NOTE: caddy
+        path matchers are exact unless they end in `*`, so a catch-all must be
+        `/*`, not `/` (the latter matches only the literal root path).
+      '';
       };
       upstream = lib.mkOption {
         type = lib.types.str;

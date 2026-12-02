@@ -115,6 +115,11 @@
               # would silently return an empty 200 for every tailnet request.
               grep -q "bind 127.0.0.1" ${caddyfile}
               ! grep -q "http://127.0.0.1:8088 {" ${caddyfile}
+              # caddy path matchers are exact without a trailing `*`: `route /`
+              # only matches the literal root, so assets (/style.css) and API
+              # calls (/api/...) got an empty 200. require the `/*` catch-all.
+              grep -q "route /\\* {" ${caddyfile}
+              ! grep -q "route / {" ${caddyfile}
               XDG_DATA_HOME=$TMPDIR XDG_CONFIG_HOME=$TMPDIR caddy validate --config ${caddyfile} --adapter caddyfile
               touch $out
             '';

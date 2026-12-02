@@ -138,8 +138,11 @@
         redirect = "https://{host}:8443/";
         status = 302;
       }
+      # caddy path matchers are exact unless they end in `*`: `route /`
+      # matches only the literal root, which is why /style.css, /app.js and
+      # /api/* used to fall through to an empty 200. `/*` is the catch-all.
       {
-        path = "/";
+        path = "/*";
         upstream = "http://127.0.0.1:4723";
       }
     ];
