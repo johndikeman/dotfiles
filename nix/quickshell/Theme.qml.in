@@ -1,0 +1,44 @@
+import QtQuick
+
+// Base16 palette injected by nix (see ../../quickshell.nix).
+// Keep the property names in sync with nix-colors.
+QtObject {
+    readonly property var p: ({
+        "base00": "#@base00@",
+        "base01": "#@base01@",
+        "base02": "#@base02@",
+        "base03": "#@base03@",
+        "base04": "#@base04@",
+        "base05": "#@base05@",
+        "base06": "#@base06@",
+        "base07": "#@base07@",
+        "base08": "#@base08@",
+        "base09": "#@base09@",
+        "base0A": "#@base0A@",
+        "base0B": "#@base0B@",
+        "base0C": "#@base0C@",
+        "base0D": "#@base0D@",
+        "base0E": "#@base0E@",
+        "base0F": "#@base0F@"
+    })
+
+    readonly property color bg: p.base00
+    readonly property color surface: p.base01
+    readonly property color surfaceAlt: p.base02
+    readonly property color muted: p.base03
+    readonly property color textDim: p.base04
+    readonly property color text: p.base05
+    readonly property color white: p.base07
+    readonly property color red: p.base08
+    readonly property color orange: p.base09
+    readonly property color yellow: p.base0A
+    readonly property color green: p.base0B
+    readonly property color cyan: p.base0C
+    readonly property color accent: p.base0D
+    readonly property color purple: p.base0E
+    readonly property color brown: p.base0F
+
+    readonly property int radius: 22
+    readonly property int smallRadius: 12
+    readonly property string font: "Cartograph CF"
+}
