@@ -1,15 +1,16 @@
 import Quickshell
 
-// A small macOS-style floating island + control center.
-//
-// The island lives under the top bar on the right and expands into a
-// control center with wifi, audio, per-app volume and shortcuts.
+// A small macOS-style floating island + control center, plus the tiny
+// brightness/volume HUD.
 ShellRoot {
     id: root
+
+    OsdConfig { id: cfg }
 
     property bool controlCenterOpen: false
 
     Trigger {
+        visible: cfg.controlCenterEnabled
         onToggled: root.controlCenterOpen = !root.controlCenterOpen
     }
 
@@ -18,4 +19,6 @@ ShellRoot {
         onDismissRequested: root.controlCenterOpen = false
         onToggleRequested: root.controlCenterOpen = !root.controlCenterOpen
     }
+
+    Osd { }
 }
