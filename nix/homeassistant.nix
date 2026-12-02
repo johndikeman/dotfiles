@@ -1,10 +1,15 @@
 # Home Assistant on the home-manager VPS.
 #
 # Home Assistant has no first-class home-manager module, so this runs the
-# official container through docker compose as a systemd user service. host
-# networking is deliberate: HA uses mDNS/SSDP discovery for Hue, Cast, etc.
-# the web UI is bound to localhost and exposed on the tailnet with
-# `tailscale serve`, so it is never reachable from the public internet.
+# official container through rootless podman + podman-compose as a systemd
+# user service. host networking is deliberate: HA uses mDNS/SSDP discovery for
+# Hue, Cast, etc. the web UI is bound to localhost and exposed on the tailnet
+# with `tailscale serve`, so it is never reachable from the public internet.
+#
+# podman (nixpkgs) runs rootless; home.nix also installs it and sets a rootless
+# storage.conf so the nix build uses ~/.local/share/containers instead of
+# /var/lib/containers. docker/containerd are intentionally not used on this
+# host anymore (their ~11GB of image layers was the disk-space problem).
 { config, lib, pkgs, ... }:
 
 let
@@ -17,11 +22,11 @@ let
     if builtins.pathExists "/usr/bin/tailscale"
     then "/usr/bin/tailscale"
     else "${pkgs.tailscale}/bin/tailscale";
-  compose = "${pkgs.docker-compose}/bin/docker-compose --file ${composeFile}";
+  compose = "${pkgs.podman-compose}/bin/podman-compose --file ${composeFile}";
 in
 {
   options.services.homeassistantContainer = {
-    enable = lib.mkEnableOption "Home Assistant (official container, docker compose)";
+    enable = lib.mkEnableOption "Home Assistant (official container, podman compose)";
 
     port = lib.mkOption {
       type = lib.types.port;
@@ -157,6 +162,9 @@ HA_HTTP
         RestartSec = 10;
         TimeoutStartSec = 600;
         TimeoutStopSec = 120;
+        # podman-compose shells out to `podman`; make sure the nixpkgs one wins
+        # over any distro podman and that newuidmap/newgidmap stay reachable.
+        Environment = [ "PATH=${pkgs.podman}/bin:/usr/bin:/bin" ];
       };
       Install.WantedBy = [ "default.target" ];
     };

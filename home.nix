@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 {
   imports = [ ./nix/homeassistant.nix ];
@@ -27,7 +27,21 @@
     pkgs.neovim
     pkgs._1password-cli
     pkgs.deploy-rs
+    # rootless containers: Home Assistant runs on podman-compose. nixpkgs
+    # podman needs an explicit rootless graphroot or it defaults to
+    # /var/lib/containers (see storage.conf below).
+    pkgs.podman
+    pkgs.podman-compose
   ];
+
+  # nixpkgs podman does not always infer the rootless storage path, so pin it.
+  # this keeps container images in the user's home (no root daemon, no
+  # /var/lib/docker or /var/lib/containerd).
+  home.file.".config/containers/storage.conf".text = ''
+    [storage]
+    driver = "overlay"
+    graphroot = "${config.home.homeDirectory}/.local/share/containers/storage"
+  '';
 
   # Home Manager is pretty good at managing dotfiles. The primary way to manage
   # plain files is through 'home.file'.
@@ -81,9 +95,9 @@
   };
 
   # Home Assistant for the Hue lights. runs the official container under
-  # docker compose; UI is localhost-only and proxied on the tailnet at :8443.
-  # john still needs to advertise the home LAN as a tailscale subnet route on
-  # the GL-MT6000 before HA can reach the Hue bridge. see task doc.
+  # rootless podman compose; UI is localhost-only and proxied on the tailnet at
+  # :8443. john still needs to advertise the home LAN as a tailscale subnet
+  # route on the GL-MT6000 before HA can reach the Hue bridge. see task doc.
   services.homeassistantContainer = {
     enable = true;
     tailscaleServe.httpsPort = 8443;

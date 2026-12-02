@@ -76,11 +76,13 @@
             in
             assert builtins.elem "default.target" svc.Install.WantedBy;
             assert hm.systemd.user.services ? home-assistant-tailscale-serve;
-            assert builtins.any (line: builtins.match ".*docker-compose.* up" line != null) svc.Service.ExecStart;
+            assert builtins.any (line: builtins.match ".*podman-compose.* up" line != null) svc.Service.ExecStart;
+            assert builtins.any (line: builtins.match ".*podman.*" line != null) svc.Service.Environment;
             assert builtins.any (line: builtins.match ".*tailscale serve.*--https=8443.*" line != null) serve.Service.ExecStart;
             pkgs.runCommand "homeassistant-module-check" { nativeBuildInputs = [ pkgs.gnugrep ]; } ''
               grep -q "network_mode: host" ${composeFile}
               grep -q "homeassistant:/config" ${composeFile}
+              grep -q "graphroot = .*/.local/share/containers/storage" ${hm.home.file.".config/containers/storage.conf".source}
               touch $out
             '';
         }
