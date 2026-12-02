@@ -1,19 +1,38 @@
+#!/usr/bin/env bash
+# brightnessbuttons.sh <device> <delta 0..1>
+# Examples:
+#   brightnessbuttons.sh intel_backlight .1
+#   brightnessbuttons.sh smc::kbd_backlight -.1
+set -u
 
-# brightness script, takes device + increment (%) as argument
-# check current brightness value
-# inc/dec by increment
-# calculate %
-# display notification with updated percentage
+device="${1:?usage: brightnessbuttons.sh <device> <delta>}"
+increment="${2:?usage: brightnessbuttons.sh <device> <delta>}"
 
-DEVICE=$1
-INCREMENT=$2
+current="$(brightnessctl --device="$device" get)"
+max="$(brightnessctl --device="$device" max)"
 
-CURRENT_BRIGHTNESS=$(brightnessctl --device="$DEVICE" get)
-MAX_BRIGHTNESS="$(brightnessctl --device="$DEVICE" max)"
-BRIGHTNESS_INC="$(echo "$MAX_BRIGHTNESS * $INCREMENT" | bc)"
-NEW_BRIGHTNESS="$(echo "$CURRENT_BRIGHTNESS + $BRIGHTNESS_INC" | bc)"
-NEW_BRIGHTNESS_PERCENTAGE="$(echo "scale=2;$NEW_BRIGHTNESS / $MAX_BRIGHTNESS * 100" | bc)"
+step="$(awk -v max="$max" -v inc="$increment" 'BEGIN { printf "%.0f", max * inc }')"
+if [ "$step" -eq 0 ]; then
+  step=1
+fi
 
-brightnessctl --device="$DEVICE" set "$NEW_BRIGHTNESS"
+new=$((current + step))
+if [ "$new" -lt 0 ]; then
+  new=0
+fi
+if [ "$new" -gt "$max" ]; then
+  new="$max"
+fi
 
-notify-send "🌞 $NEW_BRIGHTNESS_PERCENTAGE% 🌞" --replace-id=69 --expire-time=1500
+brightnessctl --device="$device" set "$new" >/dev/null
+
+percent="$(awk -v new="$new" -v max="$max" 'BEGIN { printf "%.0f", new / max * 100 }')"
+
+kind="brightness"
+case "$device" in
+  *kbd*)
+    kind="kbd-brightness"
+    ;;
+esac
+
+osd-helper.sh "$kind" "$percent"

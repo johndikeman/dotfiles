@@ -12,6 +12,8 @@
     ./nix/fish.nix
     ./nix/neovim.nix
     ./nix/hyprland.nix
+    ./nix/dunst.nix
+    ./nix/quickshell.nix
     ./nix/steam-desktop-override.nix
   ];
   # Home Manager needs a bit of information about you and the paths it should
@@ -118,6 +120,13 @@
     # '')
   ];
   colorScheme = inputs.nix-colors.colorSchemes.chalk;
+  programs.quickshellControlCenter = {
+    enable = true;
+    # The macbook only uses the OSD for now; the full control-center pill can
+    # be enabled later once the desktop prototype is settled.
+    controlCenter.enable = false;
+    osd.position = "top-center";
+  };
   # Home Manager is pretty good at managing dotfiles. The primary way to manage
   # plain files is through 'home.file'.
   home.file = {
