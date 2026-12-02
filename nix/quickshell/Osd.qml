@@ -39,6 +39,7 @@ PanelWindow {
     implicitWidth: pill.width
     implicitHeight: pill.height
     color: "transparent"
+    visible: false
     exclusionMode: ExclusionMode.Ignore
     focusable: false
 
