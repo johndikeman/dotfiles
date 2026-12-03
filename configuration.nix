@@ -290,6 +290,11 @@
       "cdrom"
     ];
     shell = pkgs.fish;
+    # Key-only login for the VPS agent over the tailnet.
+    # (Public key, safe to commit.)
+    openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILJiR7DmInibByBi9SdXn6TRiFfLFQPDJRY7j/9kI+he ubuntu@vps"
+    ];
     packages = with pkgs; [
       #  thunderbird
     ];
