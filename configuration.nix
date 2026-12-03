@@ -385,7 +385,20 @@
   # List services that you want to enable:
 
   # Enable the OpenSSH daemon.
-  # services.openssh.enable = true;
+  # Keep it off the LAN/WAN: the only allowed entry point is the tailnet
+  # interface below. Password auth is disabled, so this is key-only.
+  services.openssh = {
+    enable = true;
+    openFirewall = false;
+    settings = {
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+      PermitRootLogin = "no";
+    };
+  };
+
+  # upower is used by macpro-health and desktop battery widgets.
+  services.upower.enable = true;
 
   services.mullvad-vpn.enable = true;
   services.tailscale.enable = true;
@@ -402,6 +415,8 @@
     ];
 
     interfaces."podman+".allowedUDPPorts = [ 53 ];
+    # SSH is reachable only over tailscale (not the LAN or internet).
+    interfaces."tailscale0".allowedTCPPorts = [ 22 ];
   };
 
   # This value determines the NixOS release from which the default
