@@ -49,11 +49,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1796259099,
-        "narHash": "sha256-u/E40S7PZP/Ug6EZwhUNYNx6IV0pNpUzqPCnqSh2QHg=",
+        "lastModified": 1796314027,
+        "narHash": "sha256-HCcvHTLaaHoCkOUBWyvGDkllTBU9Fi/W4Wni3918CXA=",
         "owner": "johndikeman",
         "repo": "dude",
-        "rev": "8a20e6e5cba9968da2f6f0f9d4649cec42715e78",
+        "rev": "010d6c84d6ff3e0348e079e4494516fcf8a6185d",
         "type": "github"
       },
       "original": {
