@@ -79,6 +79,19 @@
       name = "trim-generations.sh";
       text = builtins.readFile ./scripts/trim-generations.sh;
     })
+    (pkgs.writeShellApplication {
+      name = "macpro-health";
+      runtimeInputs = with pkgs; [
+        coreutils
+        gnugrep
+        pciutils
+        systemd
+        upower
+        usbutils
+        util-linux
+      ];
+      text = builtins.readFile ./scripts/macpro-health.sh;
+    })
     # nixGL.nixVulkanIntel
     # (pkgs.godot_4.overrideAttrs (old: rec {
     #   version = "4.5-dev1";
