@@ -5,6 +5,35 @@
   inputs,
   ...
 }:
+let
+  osdHelper = pkgs.writeShellApplication {
+    name = "osd-helper.sh";
+    runtimeInputs = [
+      pkgs.libnotify
+      pkgs.quickshell
+    ];
+    text = builtins.readFile ../scripts/osd-helper.sh;
+  };
+
+  volumeScript = pkgs.writeShellApplication {
+    name = "volume.sh";
+    runtimeInputs = [
+      pkgs.pamixer
+      osdHelper
+    ];
+    text = builtins.readFile ../scripts/volume.sh;
+  };
+
+  brightnessScript = pkgs.writeShellApplication {
+    name = "brightnessbuttons.sh";
+    runtimeInputs = [
+      pkgs.brightnessctl
+      pkgs.gawk
+      osdHelper
+    ];
+    text = builtins.readFile ../scripts/brightnessbuttons.sh;
+  };
+in
 {
   home.packages = with pkgs; [
     # Essential utilities
@@ -38,15 +67,9 @@
       runtimeInputs = [ awww ];
       text = builtins.readFile ../scripts/swww-randomize.sh;
     })
-    (pkgs.writeShellApplication {
-      name = "brightnessbuttons.sh";
-      runtimeInputs = [
-        libnotify
-        brightnessctl
-        bc
-      ];
-      text = builtins.readFile ../scripts/brightnessbuttons.sh;
-    })
+    osdHelper
+    volumeScript
+    brightnessScript
     (pkgs.writeShellApplication {
       name = "powermenu.sh";
       runtimeInputs = [
@@ -147,42 +170,6 @@
           gamma = 0.8;
         }
       ];
-    };
-  };
-
-  # Configure dunst for notifications
-  services.dunst = {
-    enable = true;
-    settings = {
-      global = {
-        width = 300;
-        height = 300;
-        offset = "30x50";
-        origin = "top-right";
-        transparency = 10;
-        frame_color = "#8AADF4";
-        separator_color = "frame";
-        font = "Cartograph CF 10";
-      };
-
-      urgency_low = {
-        background = "#24273A";
-        foreground = "#CAD3F5";
-        timeout = 5;
-      };
-
-      urgency_normal = {
-        background = "#24273A";
-        foreground = "#CAD3F5";
-        timeout = 10;
-      };
-
-      urgency_critical = {
-        background = "#24273A";
-        foreground = "#CAD3F5";
-        frame_color = "#F5A97F";
-        timeout = 0;
-      };
     };
   };
 
