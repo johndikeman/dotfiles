@@ -61,7 +61,7 @@
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
-  networking.hostName = "nixos-macpro"; # Define your hostname.
+  networking.hostName = "nixos-lappie"; # Define your hostname.
   networking.nameservers = [
     "1.1.1.1"
     "8.8.8.8"
