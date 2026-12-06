@@ -86,9 +86,9 @@ in
       if [ ! -x /usr/bin/newuidmap ] || [ ! -x /usr/bin/newgidmap ]; then
         verboseEcho "installing uidmap (newuidmap/newgidmap) for rootless podman"
         if [ "$(id -u)" -eq 0 ]; then
-          apt-get install -y -qq uidmap || warnEcho "could not install uidmap; rootless podman may fail"
+          /usr/bin/apt-get install -y -qq uidmap || warnEcho "could not install uidmap; rootless podman may fail"
         elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
-          sudo -n apt-get install -y -qq uidmap || warnEcho "could not install uidmap; rootless podman may fail"
+          sudo -n /usr/bin/apt-get install -y -qq uidmap || warnEcho "could not install uidmap; rootless podman may fail"
         else
           warnEcho "missing /usr/bin/newuidmap and no passwordless sudo; install the distro uidmap package"
         fi
