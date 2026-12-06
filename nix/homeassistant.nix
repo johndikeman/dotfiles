@@ -75,6 +75,26 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # rootless podman needs setuid `newuidmap`/`newgidmap` helpers to create
+    # subordinate UID/GID mappings. this VPS is home-manager-on-ubuntu, so the
+    # helpers come from the distro `uidmap` package rather than nix (nix store
+    # binaries are not setuid). apt's autoremove purged `uidmap` when docker was
+    # removed, which only surfaced on the next reboot: every podman call then
+    # failed with `exec: "newuidmap": executable file not found in $PATH` and
+    # Home Assistant could not start. install it idempotently on every switch.
+    home.activation.homeassistantRootlessPrereqs = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      if [ ! -x /usr/bin/newuidmap ] || [ ! -x /usr/bin/newgidmap ]; then
+        verboseEcho "installing uidmap (newuidmap/newgidmap) for rootless podman"
+        if [ "$(id -u)" -eq 0 ]; then
+          apt-get install -y -qq uidmap || warnEcho "could not install uidmap; rootless podman may fail"
+        elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+          sudo -n apt-get install -y -qq uidmap || warnEcho "could not install uidmap; rootless podman may fail"
+        else
+          warnEcho "missing /usr/bin/newuidmap and no passwordless sudo; install the distro uidmap package"
+        fi
+      fi
+    '';
+
     # HA rewrites configuration.yaml after onboarding, so only seed it when it
     # does not exist yet. everything else lives in the bind-mounted config dir.
     home.activation.homeassistantConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''

@@ -72,10 +72,15 @@
               hm = self.homeConfigurations."ubuntu".config;
               svc = hm.systemd.user.services.home-assistant;
               composeFile = hm.home.file.".config/homeassistant/compose.yaml".source;
+              # setuid newuidmap/newgidmap are host prerequisites for rootless
+              # podman; apt's autoremove once purged them and HA broke on reboot.
+              prereqs = hm.home.activation.homeassistantRootlessPrereqs.data;
             in
             assert builtins.elem "default.target" svc.Install.WantedBy;
             assert builtins.any (line: builtins.match ".*podman-compose.* up -d" line != null) svc.Service.ExecStart;
             assert builtins.any (line: builtins.match ".*podman.*" line != null) svc.Service.Environment;
+            assert pkgs.lib.hasInfix "/usr/bin/newuidmap" prereqs;
+            assert pkgs.lib.hasInfix "apt-get install -y -qq uidmap" prereqs;
             pkgs.runCommand "homeassistant-module-check" { nativeBuildInputs = [ pkgs.gnugrep ]; } ''
               grep -q "network_mode: host" ${composeFile}
               grep -q "homeassistant:/config" ${composeFile}
