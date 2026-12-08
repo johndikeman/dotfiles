@@ -11,7 +11,7 @@ import "components"
 import "."
 
 // The animated card itself. It is a wlr-layer-shell overlay anchored to the
-// top-right corner of the screen, right below the trigger pill.
+// top-right corner of the screen, right below the waybar.
 PanelWindow {
     id: win
 
@@ -25,7 +25,7 @@ PanelWindow {
         right: true
     }
     margins {
-        top: 102
+        top: 44
         right: 12
     }
 
@@ -52,10 +52,10 @@ PanelWindow {
     readonly property bool hasBattery: battery && battery.percentage !== undefined
     readonly property var btAdapter: Bluetooth.defaultAdapter
 
+    // Keep the window mapped for a moment while the exit animation plays.
     Timer {
         id: hideTimer
         interval: 230
-        onTriggered: if (!win.shown) win.visible = false
     }
 
     HyprlandFocusGrab {
@@ -74,9 +74,11 @@ PanelWindow {
 
     onShownChanged: {
         if (shown) {
+            hideTimer.stop();
             wifi.startScan();
             bt.startScan();
         } else {
+            hideTimer.restart();
             wifi.stopScan();
             bt.stopScan();
         }
