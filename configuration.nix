@@ -223,6 +223,7 @@
   users.groups.greeter = { };
 
   programs.dconf.enable = true;
+  programs.dconf.settings."org/gnome/desktop/interface".color-scheme = "prefer-dark";
 
   # Configure keymap in X11
   # services.xserver.xkb = {
