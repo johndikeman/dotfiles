@@ -33,6 +33,23 @@ let
     ];
     text = builtins.readFile ../scripts/brightnessbuttons.sh;
   };
+
+  controlCenterStatus = pkgs.writeShellApplication {
+    name = "controlcenter-status.sh";
+    runtimeInputs = [
+      pkgs.pamixer
+      pkgs.networkmanager
+      pkgs.bluez
+      pkgs.gawk
+      pkgs.gnused
+      pkgs.jq
+    ];
+    text = builtins.readFile ../scripts/controlcenter-status.sh;
+  };
+
+  # Waybar's control-center entry only makes sense while the panel is enabled.
+  controlCenterEnabled =
+    config.programs.quickshellControlCenter.controlCenter.enable or false;
 in
 {
   home.packages = with pkgs; [
@@ -71,6 +88,8 @@ in
     osdHelper
     volumeScript
     brightnessScript
+    controlCenterStatus
+    pavucontrol
     (pkgs.writeShellApplication {
       name = "modcopypaste.sh";
       runtimeInputs = [
@@ -192,14 +211,24 @@ in
           "hyprland/window"
         ];
         modules-center = [ "clock" ];
-        modules-right = [
-          "pulseaudio"
-          "cpu"
-          "memory"
-          "battery"
-          "tray"
-          "custom/powermenu"
-        ];
+        modules-right =
+          (if controlCenterEnabled then [ "custom/controlcenter" ] else [ "network" "pulseaudio" ])
+          ++ [
+            "cpu"
+            "memory"
+            "battery"
+            "tray"
+            "custom/powermenu"
+          ];
+
+        "custom/controlcenter" = {
+          exec = "controlcenter-status.sh";
+          interval = 2;
+          return-type = "json";
+          tooltip = true;
+          on-click = "quickshell ipc -c control-center call controlCenter toggle";
+          on-click-right = "pavucontrol";
+        };
 
         "custom/powermenu" = {
           format = "🌖";
