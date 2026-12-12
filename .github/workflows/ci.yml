@@ -1,0 +1,90 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [vps_nix]
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: check-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v27
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - run: nix flake check --keep-going --print-build-logs
+      - run: nix build .#homeConfigurations.ubuntu.activationPackage --no-link --print-build-logs
+      - name: nixpkgs freshness (<= 30 days)
+        run: |
+          age=$(( ($(date +%s) - $(jq -r '.nodes.nixpkgs.locked.lastModified' flake.lock)) / 86400 ))
+          echo "nixpkgs is ${age}d old"
+          test "$age" -le 30
+
+  update:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: flake-update
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: vps_nix
+          fetch-depth: 0
+      - uses: 1password/load-secrets-action@v2
+        with:
+          export-env: true
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          GH_TOKEN: "op://dude GHA SA/dudeagent-github-pat/token"
+      - uses: cachix/install-nix-action@v27
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: bump infra inputs + open/refresh PR
+        run: |
+          nix flake update nixpkgs home-manager deploy-rs
+          git diff --quiet flake.lock && { echo "flake.lock already current"; exit 0; }
+          git config user.name dude
+          git config user.email dude@johnf.art
+          git checkout -B chore/flake-update
+          git add flake.lock
+          git commit -m "chore: weekly flake update $(date -u +%F)"
+          git push --force origin chore/flake-update
+          gh pr list --state open --head chore/flake-update --json number --jq '.[0].number' | grep -q . ||
+            gh pr create -B vps_nix -H chore/flake-update \
+              --title "chore: weekly flake update $(date -u +%F)" \
+              --body "Automated bump of nixpkgs, home-manager and deploy-rs. dude/dude2 excluded; they follow their own bump flow. CI builds the activation package before merge."
+
+  vulnix:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v27
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - run: nix build .#homeConfigurations.ubuntu.activationPackage --out-link result
+      - name: scan closure
+        run: |
+          nix run nixpkgs#vulnix -- --json -w security/vulnix-whitelist.toml result > vulnix.json || true
+          head -c 20000 vulnix.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vulnix-report
+          path: vulnix.json
+          retention-days: 90

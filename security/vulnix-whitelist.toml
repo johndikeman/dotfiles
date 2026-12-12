@@ -1,0 +1,7 @@
+# expiring exceptions only; keep this file valid toml at all times.
+# [[whitelist]]
+# name = "openssl"
+# version = "3.0.12"
+# cve = ["CVE-2026-12345"]
+# until = "2027-03-01"
+# issue_url = "https://github.com/johndikeman/dotfiles/issues/..."
