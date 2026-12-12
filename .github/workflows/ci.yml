@@ -28,7 +28,7 @@ jobs:
       - run: nix build .#homeConfigurations.ubuntu.activationPackage --no-link --print-build-logs
       - name: nixpkgs freshness (<= 30 days)
         run: |
-          age=$(( ($(date +%s) - $(jq -r '.nodes.nixpkgs.locked.lastModified' flake.lock)) / 86400 ))
+          age=$(( ($(date +%s) - $(jq -r '.nodes[.nodes.root.inputs.nixpkgs].locked.lastModified' flake.lock)) / 86400 ))
           echo "nixpkgs is ${age}d old"
           test "$age" -le 30
 
