@@ -130,6 +130,9 @@ in
     pkgs.svelte-language-server
     pkgs.ripgrep # dependency for the telescope live-grep finder
     pkgs.stylua
+    pkgs.prettierd # conform.nvim formatter for js/ts/svelte
+    pkgs.black # conform.nvim formatter for python
+    pkgs.nixfmt-rfc-style # conform.nvim + nixd formatter for nix
   ];
 
   programs.neovim = {
