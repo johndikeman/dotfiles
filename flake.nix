@@ -113,6 +113,9 @@
               grep -q "route /review/\\*" ${caddyfile}
               grep -q "uri strip_prefix /review" ${caddyfile}
               grep -q "reverse_proxy http://127.0.0.1:4723" ${caddyfile}
+              grep -q "route /ogusbreview/\\*" ${caddyfile}
+              grep -q "uri strip_prefix /ogusbreview" ${caddyfile}
+              grep -q "reverse_proxy http://127.0.0.1:4724" ${caddyfile}
               grep -q "reverse_proxy http://127.0.0.1:8124" ${caddyfile}
               grep -q "redir \* https://{host}:8443/ 302" ${caddyfile}
               # listeners must bind loopback but accept any Host header: tailscale
@@ -126,6 +129,28 @@
               grep -q "route /\\* {" ${caddyfile}
               ! grep -q "route / {" ${caddyfile}
               XDG_DATA_HOME=$TMPDIR XDG_CONFIG_HOME=$TMPDIR caddy validate --config ${caddyfile} --adapter caddyfile
+              touch $out
+            '';
+
+          # OffGridUSB reviewer: unit is declared and boots the stdlib server on
+          # loopback 4724 with the writable harness clone.
+          ogusb-reviewer-module =
+            let
+              hm = self.homeConfigurations."ubuntu".config;
+              svc = hm.systemd.user.services.ogusb-reviewer;
+              caddyfile = hm.home.file.".config/caddy/Caddyfile".source;
+              reviewer = builtins.head svc.Service.ExecStart;
+              setup = svc.Service.ExecStartPre;
+            in
+            assert builtins.elem "default.target" svc.Install.WantedBy;
+            assert builtins.length svc.Service.ExecStart == 1;
+            pkgs.runCommand "ogusb-reviewer-module-check" {
+              nativeBuildInputs = [ pkgs.gnugrep ];
+            } ''
+              grep -q "reviewer/server.py" ${reviewer}
+              grep -q -- "--port 4724" ${reviewer}
+              grep -q "clone" ${setup}
+              grep -q "ogusbreview" ${caddyfile}
               touch $out
             '';
         }

@@ -4,6 +4,7 @@
   imports = [
     ./nix/homeassistant.nix
     ./nix/tailnet-gateway.nix
+    ./nix/ogusb-reviewer.nix
   ];
 
   # Home Manager needs a bit of information about you and the paths it should
@@ -112,9 +113,10 @@
   # TLS and forwards here; see nix/tailnet-gateway.nix for the routing design.
   #
   # - main listener (:8088 -> tailnet :443): path routes
-  #     /            session reviewer (backwards compatible)
-  #     /review/*    same reviewer under a stable namespace
-  #     /ha          302 -> :8443 (HA cannot be hosted under a subpath)
+  #     /              dude2 session reviewer (backwards compatible)
+  #     /review/*      same reviewer under a stable namespace
+  #     /ogusbreview/* OffGridUSB answer-quality reviewer (harness clone)
+  #     /ha            302 -> :8443 (HA cannot be hosted under a subpath)
   # - extra listener (:8089 -> tailnet :8443): Home Assistant at its own root
   services.tailnetGateway = {
     enable = true;
@@ -127,6 +129,15 @@
         path = "/review/*";
         upstream = "http://127.0.0.1:4723";
         stripPrefix = "/review";
+      }
+      {
+        path = "/ogusbreview";
+        redirect = "/ogusbreview/";
+      }
+      {
+        path = "/ogusbreview/*";
+        upstream = "http://127.0.0.1:4724";
+        stripPrefix = "/ogusbreview";
       }
       {
         path = "/ha";
@@ -155,6 +166,15 @@
       "443" = 8088;
       "8443" = 8089;
     };
+  };
+
+  # OffGridUSB answer-quality session reviewer. Writable harness clone lives at
+  # ~/ogusbreview (bootstrapped on first start), exposed on the tailnet at
+  # /ogusbreview. Port 4724 is the harness default; dude2's reviewer stays on
+  # 4723 behind /review.
+  services.ogusbReviewer = {
+    enable = true;
+    port = 4724;
   };
 
   # Let Home Manager install and manage itself.
