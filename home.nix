@@ -15,6 +15,7 @@
     ./nix/dunst.nix
     ./nix/quickshell.nix
     ./nix/steam-desktop-override.nix
+    inputs.dude.homeManagerModules.dude2-desktop
   ];
   # Home Manager needs a bit of information about you and the paths it should
   # manage.
@@ -107,6 +108,11 @@
     # '')
   ];
   colorScheme = inputs.nix-colors.colorSchemes.chalk;
+  programs.dude2Desktop = {
+    enable = true;
+    # url/bridgeUrl default to the tailnet vps; quickKey defaults to SUPER + D.
+    quickKey = "SUPER + D";
+  };
   programs.quickshellControlCenter = {
     enable = true;
     # The macbook only uses the OSD for now; the full control-center pill can

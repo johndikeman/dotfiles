@@ -24,6 +24,13 @@
       url = "github:johndikeman/godot-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # dude2 desktop/android client. tracks the desktop PR branch until it
+    # merges into dude2; after that switch the ref to `dude2`.
+    dude = {
+      url = "github:johndikeman/dude?ref=feat/dude2-desktop";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
   };
 
   outputs =
