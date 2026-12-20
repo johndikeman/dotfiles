@@ -110,6 +110,9 @@
   colorScheme = inputs.nix-colors.colorSchemes.chalk;
   programs.dude2Desktop = {
     enable = true;
+    # download the CI-built binary instead of compiling rust on every switch.
+    # the hash/tag come from the dude flake revision (desktop/prebuilt.json).
+    usePrebuilt = true;
     # url/bridgeUrl default to the tailnet vps; quickKey defaults to SUPER + D.
     quickKey = "SUPER + D";
   };
