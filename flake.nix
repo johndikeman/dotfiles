@@ -153,6 +153,32 @@
               grep -q "ogusbreview" ${caddyfile}
               touch $out
             '';
+
+          # disk hygiene: weekly nix gc plus the disk-pressure alert timer.
+          disk-maintenance-module =
+            let
+              hm = self.homeConfigurations."ubuntu".config;
+              gcTimer = hm.systemd.user.timers.nix-gc;
+              alertSvc = hm.systemd.user.services.disk-pressure-alert;
+              alertTimer = hm.systemd.user.timers.disk-pressure-alert;
+              script = builtins.head alertSvc.Service.ExecStart;
+            in
+            assert hm.nix.gc.automatic;
+            assert hm.nix.gc.options == "--delete-older-than 14d";
+            assert builtins.elem "weekly" gcTimer.Timer.OnCalendar;
+            assert builtins.elem "timers.target" gcTimer.Install.WantedBy;
+            assert builtins.length alertSvc.Service.ExecStart == 2;
+            assert builtins.elem "timers.target" alertTimer.Install.WantedBy;
+            pkgs.runCommand "disk-maintenance-module-check" {
+              nativeBuildInputs = [ pkgs.gnugrep ];
+            } ''
+              grep -q "disk pressure: critical" ${script}
+              grep -q "disk pressure: warning" ${script}
+              grep -q "delete-older-than 3d" ${script}
+              grep -q "876956553427693571" ${script}
+              grep -q "op read" ${script}
+              touch $out
+            '';
         }
       ) deploy-rs.lib;
     };

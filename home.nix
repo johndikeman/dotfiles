@@ -5,6 +5,7 @@
     ./nix/homeassistant.nix
     ./nix/tailnet-gateway.nix
     ./nix/ogusb-reviewer.nix
+    ./nix/disk-pressure.nix
   ];
 
   # Home Manager needs a bit of information about you and the paths it should
@@ -96,6 +97,22 @@
       "ubuntu"
       "root"
     ];
+
+    # weekly gc keeps /nix/store from slowly eating the 72GB root disk. keep
+    # two weeks of generations — enough to roll back a broken deploy — and let
+    # the timer catch up if the VPS was off when it was due.
+    gc = {
+      automatic = true;
+      dates = "weekly";
+      options = "--delete-older-than 14d";
+      persistent = true;
+    };
+  };
+
+  # ping the discord notify channel when the disk gets tight (85% warn,
+  # 92% critical). checks every 6h, dedupes repeats to once a day.
+  services.diskPressureAlerting = {
+    enable = true;
   };
 
   # Home Assistant for the Hue lights. runs the official container under
