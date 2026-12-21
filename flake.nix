@@ -167,7 +167,7 @@
             assert hm.nix.gc.options == "--delete-older-than 14d";
             assert builtins.elem "weekly" gcTimer.Timer.OnCalendar;
             assert builtins.elem "timers.target" gcTimer.Install.WantedBy;
-            assert builtins.length alertSvc.Service.ExecStart == 2;
+            assert builtins.length alertSvc.Service.ExecStart == 1;
             assert builtins.elem "timers.target" alertTimer.Install.WantedBy;
             pkgs.runCommand "disk-maintenance-module-check" {
               nativeBuildInputs = [ pkgs.gnugrep ];

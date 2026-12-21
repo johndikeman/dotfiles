@@ -29,7 +29,7 @@ let
     worst=0
     detail=""
 
-    for path in "$@"; do
+    for path in ${lib.escapeShellArgs cfg.paths}; do
       pct="$(${pkgs.coreutils}/bin/df -P "$path" | ${pkgs.gawk}/bin/awk 'NR == 2 { gsub(/%/, "", $5); print $5 }')"
       line="$(${pkgs.coreutils}/bin/df -Ph "$path" | ${pkgs.gawk}/bin/awk 'NR == 2 { printf "%s used of %s (%s free, %s)", $3, $2, $4, $5 }')"
       detail="$detail- \`$path\`: $line
@@ -160,7 +160,7 @@ in
       Service = {
         Type = "oneshot";
         ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p ${lib.escapeShellArg stateDir}";
-        ExecStart = [ "${checkScript}" ] ++ cfg.paths;
+        ExecStart = "${checkScript}";
         EnvironmentFile = [ cfg.opEnvFile ];
       };
     };
