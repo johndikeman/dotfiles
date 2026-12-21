@@ -60,11 +60,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797887196,
-        "narHash": "sha256-fvBMQ/07JE2NKsu5xUgkL2u43gpUj4x0hAX1GnrzcPA=",
+        "lastModified": 1797889691,
+        "narHash": "sha256-cj+NxRpBe0cKPRHzTQkrCAUnxhLvBqCBAZbefYy6Lms=",
         "owner": "johndikeman",
         "repo": "dude",
-        "rev": "5a1240f1e0b2cbb0d31e6685fcc4fe419347a197",
+        "rev": "28cee1d2d106c6ce49a8ebc47699b4237f180115",
         "type": "github"
       },
       "original": {
