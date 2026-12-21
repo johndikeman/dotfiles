@@ -1,0 +1,159 @@
+# dude-gambling watcher: quotes the polymarket eth 15m window, pings discord
+# when a fee-aware edge clears the bar, handles yes/no button interactions
+# (forwarded by the dude2 gateway over loopback) and posts bet results into a
+# thread on the alert message.
+#
+# the project is a private repo, so this bootstraps/updates a writable clone
+# (same pattern as the ogusb reviewer) and runs it from the clone rather than
+# the nix store.
+{ config, lib, pkgs, ... }:
+
+let
+  cfg = config.services.dudeGambling;
+
+  setupScript = pkgs.writeShellScript "dude-gambling-setup" ''
+    set -eu
+    REPO=${lib.escapeShellArg cfg.repoPath}
+
+    # a manually started watcher would fight this one for the state file and
+    # the interaction port.
+    ${pkgs.procps}/bin/pkill -f 'node .*src/cli.js watch' 2>/dev/null || true
+
+    if [ ! -e "$REPO/.git" ]; then
+      ${pkgs.coreutils}/bin/mkdir -p "$(${pkgs.coreutils}/bin/dirname "$REPO")"
+      TOKEN="$(${pkgs._1password-cli}/bin/op read ${lib.escapeShellArg cfg.githubTokenRef})"
+      AUTH="$(${pkgs.coreutils}/bin/printf 'x-access-token:%s' "$TOKEN" | ${pkgs.coreutils}/bin/base64 -w0)"
+      ${pkgs.git}/bin/git -c http.extraHeader="Authorization: basic $AUTH" \
+        clone --branch ${lib.escapeShellArg cfg.branch} \
+        ${lib.escapeShellArg cfg.remote} "$REPO"
+    fi
+
+    ${lib.optionalString cfg.syncOnStart ''
+      if [ -z "$(${pkgs.git}/bin/git -C "$REPO" status --porcelain)" ]; then
+        TOKEN="$(${pkgs._1password-cli}/bin/op read ${lib.escapeShellArg cfg.githubTokenRef})"
+        AUTH="$(${pkgs.coreutils}/bin/printf 'x-access-token:%s' "$TOKEN" | ${pkgs.coreutils}/bin/base64 -w0)"
+        ${pkgs.git}/bin/git -C "$REPO" -c http.extraHeader="Authorization: basic $AUTH" \
+          pull --ff-only || true
+      fi
+    ''}
+
+    if [ ! -d "$REPO/node_modules" ]; then
+      ${pkgs.nodejs_22}/bin/npm --prefix "$REPO" ci --omit=dev
+    fi
+  '';
+
+  runScript = pkgs.writeShellScript "dude-gambling-watch" ''
+    set -eu
+    export GAMBLING_DISCORD_BOT_TOKEN="$(${pkgs._1password-cli}/bin/op read ${lib.escapeShellArg cfg.discordTokenRef})"
+    export GAMBLING_DISCORD_CHANNEL_ID=${lib.escapeShellArg cfg.discordChannelId}
+    ${lib.optionalString (cfg.discordAllowedUserId != "") ''
+      export GAMBLING_DISCORD_ALLOWED_USER_ID=${lib.escapeShellArg cfg.discordAllowedUserId}
+    ''}
+    ${lib.optionalString (cfg.obsidianDir != "") ''
+      export OBSIDIAN_DIR=${lib.escapeShellArg cfg.obsidianDir}
+    ''}
+    export GAMBLING_PORT=${toString cfg.port}
+    export GAMBLING_STATE_DIR=${lib.escapeShellArg cfg.stateDir}
+    exec ${pkgs.nodejs_22}/bin/node ${lib.escapeShellArg "${cfg.repoPath}/src/cli.js"} watch
+  '';
+in
+{
+  options.services.dudeGambling = {
+    enable = lib.mkEnableOption "dude-gambling eth up/down watcher";
+
+    repoPath = lib.mkOption {
+      type = lib.types.str;
+      default = "${config.home.homeDirectory}/dude-gambling";
+      description = "Writable clone of the private dude-gambling repo.";
+    };
+
+    remote = lib.mkOption {
+      type = lib.types.str;
+      default = "https://github.com/dudeagent/dude-gambling.git";
+      description = "Git remote cloned on first start.";
+    };
+
+    branch = lib.mkOption {
+      type = lib.types.str;
+      default = "main";
+      description = "Branch cloned on first start.";
+    };
+
+    syncOnStart = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Fast-forward the clone on start when it has no local changes.";
+    };
+
+    githubTokenRef = lib.mkOption {
+      type = lib.types.str;
+      default = "op://AI/dudeagent-github-pat/token";
+      description = "1Password reference for a GitHub token with access to the private gambling repo.";
+    };
+
+    discordTokenRef = lib.mkOption {
+      type = lib.types.str;
+      default = "op://AI/dude 2 discord token/password";
+      description = "1Password reference for the discord bot token.";
+    };
+
+    discordChannelId = lib.mkOption {
+      type = lib.types.str;
+      default = "876956553427693571";
+      description = "Channel where edge alerts and buttons are posted.";
+    };
+
+    discordAllowedUserId = lib.mkOption {
+      type = lib.types.str;
+      default = "";
+      description = "Only this discord user may confirm/skip bets (empty = anyone).";
+    };
+
+    obsidianDir = lib.mkOption {
+      type = lib.types.str;
+      default = "${config.home.homeDirectory}/vault";
+      description = "Obsidian vault root for reflection reports (empty = state dir).";
+    };
+
+    stateDir = lib.mkOption {
+      type = lib.types.str;
+      default = "${config.home.homeDirectory}/.local/state/dude-gambling";
+      description = "Persistent watcher/journal state.";
+    };
+
+    port = lib.mkOption {
+      type = lib.types.port;
+      default = 4789;
+      description = "Loopback port for forwarded discord button interactions.";
+    };
+
+    environmentFiles = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ "${config.home.homeDirectory}/.config/dude/.env" ];
+      description = "Environment files providing OP_SERVICE_ACCOUNT_TOKEN.";
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
+    systemd.user.services.dude-gambling = {
+      Unit = {
+        Description = "dude-gambling eth up/down watcher";
+        After = [ "network-online.target" ];
+        StartLimitIntervalSec = 0;
+      };
+      Service = {
+        Type = "simple";
+        WorkingDirectory = cfg.repoPath;
+        Environment = [
+          "PATH=${lib.makeBinPath [ pkgs.git pkgs.coreutils pkgs.nodejs_22 pkgs._1password-cli pkgs.procps ]}:/usr/bin:/bin"
+        ];
+        EnvironmentFile = cfg.environmentFiles;
+        ExecStartPre = "${setupScript}";
+        ExecStart = "${runScript}";
+        Restart = "always";
+        RestartSec = 10;
+      };
+      Install.WantedBy = [ "default.target" ];
+    };
+  };
+}

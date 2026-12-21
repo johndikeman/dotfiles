@@ -6,7 +6,14 @@
     ./nix/tailnet-gateway.nix
     ./nix/ogusb-reviewer.nix
     ./nix/disk-pressure.nix
+    ./nix/gambling.nix
   ];
+
+  # eth 15m watcher: alerts + yes/no buttons; results land in a thread.
+  services.dudeGambling = {
+    enable = true;
+    discordAllowedUserId = "262772064195313664";
+  };
 
   # Home Manager needs a bit of information about you and the paths it should
   # manage.
