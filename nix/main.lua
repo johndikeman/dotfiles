@@ -1,5 +1,7 @@
 local colors = require("colors")
 local mod = "SUPER"
+-- optional dude2 desktop client bind (installed by programs.dude2Desktop)
+pcall(require, "dude2")
 
 hl.config({
 	debug = {
