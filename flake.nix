@@ -30,6 +30,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     wallpapers.url = "github:johndikeman/wallpapers";
+    # dude2 desktop/android client, prebuilt binary from the dude2 flake.
+    dude = {
+      url = "github:johndikeman/dude?ref=dude2";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
   };
 
   outputs =

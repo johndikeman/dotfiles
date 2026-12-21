@@ -15,6 +15,7 @@
     ./nix/dunst.nix
     ./nix/quickshell.nix
     ./nix/steam-desktop-override.nix
+    inputs.dude.homeManagerModules.dude2-desktop
   ];
   # Home Manager needs a bit of information about you and the paths it should
   # manage.
@@ -130,6 +131,13 @@
     # '')
   ];
   colorScheme = inputs.nix-colors.colorSchemes.chalk;
+  programs.dude2Desktop = {
+    enable = true;
+    # download the CI-built binary instead of compiling rust on every switch.
+    usePrebuilt = true;
+    # url/bridgeUrl default to the tailnet vps; quickKey defaults to SUPER + D.
+    quickKey = "SUPER + D";
+  };
   programs.quickshellControlCenter.enable = true;
   # Home Manager is pretty good at managing dotfiles. The primary way to manage
   # plain files is through 'home.file'.
