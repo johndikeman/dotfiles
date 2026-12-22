@@ -230,6 +230,11 @@
       interval = "Sun *-*-* 10:00:00";
     };
 
+    # every 2h: research macro/crypto news and write the gambling bot's prior.
+    purposes.gambling-news = {
+      interval = "*-*-* 00/2:00:00";
+    };
+
     # sync john's second obsidian vault (recipes) alongside main
     obsidianSync.extraVaults = [
       {
