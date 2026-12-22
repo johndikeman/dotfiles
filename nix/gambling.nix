@@ -54,6 +54,10 @@ let
     ''}
     export GAMBLING_VENUE=${lib.escapeShellArg cfg.venue}
     export GAMBLING_EXECUTE=${if cfg.execute then "1" else "0"}
+    export GAMBLING_WINDOW_MINUTES=${toString cfg.windowMinutes}
+    export GAMBLING_WATCH_INTERVAL_MS=${toString cfg.watchIntervalMs}
+    export GAMBLING_RESOLVE_INTERVAL_MS=${toString cfg.resolveIntervalMs}
+    export GAMBLING_ALERT_STALE_MS=${toString cfg.alertStaleMs}
     ${lib.optionalString (cfg.kalshiApiKeyIdRef != "") ''
       export KALSHI_API_KEY_ID="$(${pkgs._1password-cli}/bin/op read ${lib.escapeShellArg cfg.kalshiApiKeyIdRef})"
     ''}
@@ -127,6 +131,30 @@ in
       type = lib.types.str;
       default = "${config.home.homeDirectory}/.local/state/dude-gambling-kalshi";
       description = "Persistent watcher/journal state.";
+    };
+
+    windowMinutes = lib.mkOption {
+      type = lib.types.int;
+      default = 15;
+      description = "Market window duration in minutes (display/config guard; venues are 15m).";
+    };
+
+    watchIntervalMs = lib.mkOption {
+      type = lib.types.int;
+      default = 20000;
+      description = "How often to quote the active window.";
+    };
+
+    resolveIntervalMs = lib.mkOption {
+      type = lib.types.int;
+      default = 60000;
+      description = "How often to check ended windows for settlement.";
+    };
+
+    alertStaleMs = lib.mkOption {
+      type = lib.types.int;
+      default = 30000;
+      description = "Re-quote and ask for confirmation when an alert is older than this.";
     };
 
     venue = lib.mkOption {
