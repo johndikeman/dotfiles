@@ -172,8 +172,8 @@ in
 
     model = lib.mkOption {
       type = lib.types.str;
-      default = "technical";
-      description = "Active model (technical = indicator ensemble).";
+      default = "twap-ewma-abs";
+      description = "Active model (twap-ewma-abs = TWAP-exact EWMA-ABS default).";
     };
 
     windowMinutes = lib.mkOption {
