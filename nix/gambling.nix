@@ -58,6 +58,7 @@ let
     export GAMBLING_WATCH_INTERVAL_MS=${toString cfg.watchIntervalMs}
     export GAMBLING_RESOLVE_INTERVAL_MS=${toString cfg.resolveIntervalMs}
     export GAMBLING_ALERT_STALE_MS=${toString cfg.alertStaleMs}
+    export GAMBLING_BANKROLL_REFRESH_MS=${toString cfg.bankrollRefreshMs}
     ${lib.optionalString (cfg.kalshiApiKeyIdRef != "") ''
       export KALSHI_API_KEY_ID="$(${pkgs._1password-cli}/bin/op read ${lib.escapeShellArg cfg.kalshiApiKeyIdRef})"
     ''}
@@ -149,6 +150,12 @@ in
       type = lib.types.int;
       default = 60000;
       description = "How often to check ended windows for settlement.";
+    };
+
+    bankrollRefreshMs = lib.mkOption {
+      type = lib.types.int;
+      default = 60000;
+      description = "How often to refresh the live bankroll used by kelly sizing.";
     };
 
     alertStaleMs = lib.mkOption {
