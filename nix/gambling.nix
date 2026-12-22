@@ -52,6 +52,14 @@ let
     ${lib.optionalString (cfg.obsidianDir != "") ''
       export OBSIDIAN_DIR=${lib.escapeShellArg cfg.obsidianDir}
     ''}
+    export GAMBLING_VENUE=${lib.escapeShellArg cfg.venue}
+    export GAMBLING_EXECUTE=${if cfg.execute then "1" else "0"}
+    ${lib.optionalString (cfg.kalshiApiKeyIdRef != "") ''
+      export KALSHI_API_KEY_ID="$(${pkgs._1password-cli}/bin/op read ${lib.escapeShellArg cfg.kalshiApiKeyIdRef})"
+    ''}
+    ${lib.optionalString (cfg.kalshiPrivateKeyRef != "") ''
+      export KALSHI_PRIVATE_KEY="$(${pkgs._1password-cli}/bin/op read ${lib.escapeShellArg cfg.kalshiPrivateKeyRef})"
+    ''}
     export GAMBLING_PORT=${toString cfg.port}
     export GAMBLING_STATE_DIR=${lib.escapeShellArg cfg.stateDir}
     exec ${pkgs.nodejs_22}/bin/node ${lib.escapeShellArg "${cfg.repoPath}/src/cli.js"} watch
@@ -117,8 +125,32 @@ in
 
     stateDir = lib.mkOption {
       type = lib.types.str;
-      default = "${config.home.homeDirectory}/.local/state/dude-gambling";
+      default = "${config.home.homeDirectory}/.local/state/dude-gambling-kalshi";
       description = "Persistent watcher/journal state.";
+    };
+
+    venue = lib.mkOption {
+      type = lib.types.str;
+      default = "kalshi";
+      description = "Market backend: kalshi or polymarket.";
+    };
+
+    execute = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Place real orders (GAMBLING_EXECUTE=1). leave off for paper.";
+    };
+
+    kalshiApiKeyIdRef = lib.mkOption {
+      type = lib.types.str;
+      default = "";
+      description = "1Password ref for the kalshi API key id (empty = no auth / paper only).";
+    };
+
+    kalshiPrivateKeyRef = lib.mkOption {
+      type = lib.types.str;
+      default = "";
+      description = "1Password ref for the kalshi RSA/Ed25519 private key PEM.";
     };
 
     port = lib.mkOption {
