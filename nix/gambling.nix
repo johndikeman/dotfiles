@@ -54,6 +54,7 @@ let
     ''}
     export GAMBLING_VENUE=${lib.escapeShellArg cfg.venue}
     export GAMBLING_EXECUTE=${if cfg.execute then "1" else "0"}
+    export GAMBLING_MODEL=${lib.escapeShellArg cfg.model}
     export GAMBLING_WINDOW_MINUTES=${toString cfg.windowMinutes}
     export GAMBLING_WATCH_INTERVAL_MS=${toString cfg.watchIntervalMs}
     export GAMBLING_RESOLVE_INTERVAL_MS=${toString cfg.resolveIntervalMs}
@@ -167,6 +168,12 @@ in
       type = lib.types.str;
       default = "cfbenchmarks";
       description = "Kalshi spot source: cfbenchmarks (the settlement index) or hyperliquid.";
+    };
+
+    model = lib.mkOption {
+      type = lib.types.str;
+      default = "technical";
+      description = "Active model (technical = indicator ensemble).";
     };
 
     windowMinutes = lib.mkOption {
