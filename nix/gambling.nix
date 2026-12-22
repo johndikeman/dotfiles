@@ -58,7 +58,7 @@ let
     export GAMBLING_WINDOW_MINUTES=${toString cfg.windowMinutes}
     export GAMBLING_WATCH_INTERVAL_MS=${toString cfg.watchIntervalMs}
     export GAMBLING_RESOLVE_INTERVAL_MS=${toString cfg.resolveIntervalMs}
-    export GAMBLING_ALERT_STALE_MS=${toString cfg.alertStaleMs}
+    export GAMBLING_ALERT_EDGE_DROP=${toString cfg.alertEdgeDrop}
     export GAMBLING_BANKROLL_REFRESH_MS=${toString cfg.bankrollRefreshMs}
     export GAMBLING_PRICE_SOURCE=${lib.escapeShellArg cfg.priceSource}
     export GAMBLING_EDGE_MARGIN=${toString cfg.edgeMargin}
@@ -200,10 +200,10 @@ in
       description = "How often to refresh the live bankroll used by kelly sizing.";
     };
 
-    alertStaleMs = lib.mkOption {
-      type = lib.types.int;
-      default = 30000;
-      description = "Re-quote and ask for confirmation when an alert is older than this.";
+    alertEdgeDrop = lib.mkOption {
+      type = lib.types.float;
+      default = 0.01;
+      description = "Only re-confirm if the edge dropped by more than this (1pp).";
     };
 
     venue = lib.mkOption {
