@@ -60,6 +60,10 @@ let
     export GAMBLING_ALERT_STALE_MS=${toString cfg.alertStaleMs}
     export GAMBLING_BANKROLL_REFRESH_MS=${toString cfg.bankrollRefreshMs}
     export GAMBLING_PRICE_SOURCE=${lib.escapeShellArg cfg.priceSource}
+    export GAMBLING_EDGE_MARGIN=${toString cfg.edgeMargin}
+    export GAMBLING_QUIET_START_HOUR=${toString cfg.quietStartHour}
+    export GAMBLING_QUIET_END_HOUR=${toString cfg.quietEndHour}
+    export GAMBLING_QUIET_TIME_ZONE=${lib.escapeShellArg cfg.quietTimeZone}
     ${lib.optionalString (cfg.kalshiApiKeyIdRef != "") ''
       export KALSHI_API_KEY_ID="$(${pkgs._1password-cli}/bin/op read ${lib.escapeShellArg cfg.kalshiApiKeyIdRef})"
     ''}
@@ -133,6 +137,30 @@ in
       type = lib.types.str;
       default = "${config.home.homeDirectory}/.local/state/dude-gambling-kalshi";
       description = "Persistent watcher/journal state.";
+    };
+
+    edgeMargin = lib.mkOption {
+      type = lib.types.float;
+      default = 0.02;
+      description = "Extra edge required for a ping on top of edgeThreshold (e.g. 2pp).";
+    };
+
+    quietStartHour = lib.mkOption {
+      type = lib.types.int;
+      default = 12;
+      description = "Local hour (0-23) when quiet hours start.";
+    };
+
+    quietEndHour = lib.mkOption {
+      type = lib.types.int;
+      default = 8;
+      description = "Local hour (0-23) when quiet hours end.";
+    };
+
+    quietTimeZone = lib.mkOption {
+      type = lib.types.str;
+      default = "America/Chicago";
+      description = "Timezone for quiet hours (daost trades CT).";
     };
 
     priceSource = lib.mkOption {
