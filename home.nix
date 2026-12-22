@@ -13,6 +13,9 @@
   services.dudeGambling = {
     enable = true;
     discordAllowedUserId = "262772064195313664";
+    execute = true;
+    kalshiApiKeyIdRef = "op://AI/k/id";
+    kalshiPrivateKeyRef = "op://AI/k/key";
   };
 
   # Home Manager needs a bit of information about you and the paths it should
