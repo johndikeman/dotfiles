@@ -148,8 +148,8 @@ in
 
     quietStartHour = lib.mkOption {
       type = lib.types.int;
-      default = 12;
-      description = "Local hour (0-23) when quiet hours start.";
+      default = 0;
+      description = "Local hour (0-23) when quiet hours start (midnight by default).";
     };
 
     quietEndHour = lib.mkOption {

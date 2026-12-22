@@ -232,8 +232,8 @@
 
     # every 2h: research macro/crypto news and write the gambling bot's prior.
     purposes.gambling-news = {
-      # only inside the active trading window (08:00–12:00 CT)
-      interval = "*-*-* 08,10:00:00 America/Chicago";
+      # every 2h during the active day (08:00–24:00 CT), never 00:00–08:00
+      interval = "*-*-* 08/2:00:00 America/Chicago";
     };
 
     # sync john's second obsidian vault (recipes) alongside main
