@@ -59,6 +59,7 @@ let
     export GAMBLING_RESOLVE_INTERVAL_MS=${toString cfg.resolveIntervalMs}
     export GAMBLING_ALERT_STALE_MS=${toString cfg.alertStaleMs}
     export GAMBLING_BANKROLL_REFRESH_MS=${toString cfg.bankrollRefreshMs}
+    export GAMBLING_PRICE_SOURCE=${lib.escapeShellArg cfg.priceSource}
     ${lib.optionalString (cfg.kalshiApiKeyIdRef != "") ''
       export KALSHI_API_KEY_ID="$(${pkgs._1password-cli}/bin/op read ${lib.escapeShellArg cfg.kalshiApiKeyIdRef})"
     ''}
@@ -132,6 +133,12 @@ in
       type = lib.types.str;
       default = "${config.home.homeDirectory}/.local/state/dude-gambling-kalshi";
       description = "Persistent watcher/journal state.";
+    };
+
+    priceSource = lib.mkOption {
+      type = lib.types.str;
+      default = "cfbenchmarks";
+      description = "Kalshi spot source: cfbenchmarks (the settlement index) or hyperliquid.";
     };
 
     windowMinutes = lib.mkOption {
