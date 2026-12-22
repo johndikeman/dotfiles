@@ -13,8 +13,8 @@
   services.dudeGambling = {
     enable = true;
     discordAllowedUserId = "262772064195313664";
-    # paused 2026-12-22 after 7-day backtests showed no out-of-sample edge
-    execute = false;
+    # daost explicitly re-enabled for live 2026-12-22 (yolo)
+    execute = true;
     kalshiApiKeyIdRef = "op://AI/k/id";
     kalshiPrivateKeyRef = "op://AI/k/key";
   };
