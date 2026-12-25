@@ -7,6 +7,7 @@
     ./nix/ogusb-reviewer.nix
     ./nix/disk-pressure.nix
     ./nix/gambling.nix
+    ./nix/gambling-monitor.nix
   ];
 
   # eth 15m watcher: alerts + yes/no buttons; results land in a thread.
@@ -168,6 +169,15 @@
         stripPrefix = "/ogusbreview";
       }
       {
+        path = "/gambling";
+        redirect = "/gambling/";
+      }
+      {
+        path = "/gambling/*";
+        upstream = "http://127.0.0.1:4730";
+        stripPrefix = "/gambling";
+      }
+      {
         path = "/ha";
         redirect = "https://{host}:8443/";
         status = 302;
@@ -203,6 +213,12 @@
   services.ogusbReviewer = {
     enable = true;
     port = 4724;
+  };
+
+  # full-screen 15m ETH window monitor, served at /gambling on the tailnet.
+  services.dudeGamblingMonitor = {
+    enable = true;
+    port = 4730;
   };
 
   # Let Home Manager install and manage itself.

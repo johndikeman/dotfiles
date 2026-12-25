@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#010601">
+  <title>ETH 15M // dude gambling</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <canvas id="crt"></canvas>
+
+  <div class="hud">
+    <div class="topline">
+      <div>
+        <div class="brand">DUDE/GAMBLING &nbsp;//&nbsp; LIVE TAPE</div>
+        <div class="slug" id="slug">ETH 15M &nbsp;·······&nbsp; CONNECTING</div>
+      </div>
+      <div class="remaining-wrap">
+        <div class="remaining-label">TIME REMAINING</div>
+        <div class="remaining" id="remaining">--:--</div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <div class="price-block">
+        <div class="price-label">ETH / USD &nbsp;·&nbsp; SPOT</div>
+        <div class="price" id="price">----.--</div>
+        <div class="price-meta">
+          <span>START <b id="start">--</b></span>
+          <span>MOVE <b id="move">--</b></span>
+          <span>TARGET <b id="target">--</b></span>
+          <span>VS TARGET <b id="distance">--</b></span>
+        </div>
+      </div>
+
+      <div class="right-panel">
+        <div>
+          <div class="model-row">
+            <span class="mini-label" id="pupLabel">P(UP)</span>
+            <span class="pup" id="pup">--.-%</span>
+          </div>
+          <div class="gauge"><i id="gauge"></i></div>
+        </div>
+        <div class="position" id="position">
+          <span class="empty">NO POSITION — WATCHING</span>
+        </div>
+        <div class="recent" id="recent"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="feed" id="feed">LINK ......... WAIT</div>
+
+  <div class="vignette"></div>
+  <div class="flicker"></div>
+  <div class="scanlines"></div>
+  <div class="beam"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
