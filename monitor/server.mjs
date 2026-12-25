@@ -9,9 +9,13 @@
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
+// nix home-manager symlinks each file separately into the store, so
+// import.meta.url resolves to an isolated store path. use the app directory
+// (WorkingDirectory in the service, or cwd locally) for static assets.
+const HERE = process.env.MONITOR_DIR
+  ? path.resolve(process.env.MONITOR_DIR)
+  : process.cwd();
 const PORT = Number(process.env.PORT || 4730);
 const HOST = process.env.HOST || "127.0.0.1";
 const STATE_DIR = process.env.GAMBLING_STATE_DIR

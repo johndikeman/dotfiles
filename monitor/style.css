@@ -101,6 +101,15 @@ html, body {
   gap: 24px;
 }
 
+.topline > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.remaining-wrap {
+  flex: 0 0 auto;
+}
+
 .slug {
   font-size: clamp(10px, 0.95vw, 14px);
   letter-spacing: 0.12em;

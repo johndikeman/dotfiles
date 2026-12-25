@@ -59,6 +59,7 @@ in
         Environment = [
           "PORT=${toString cfg.port}"
           "HOST=${cfg.host}"
+          "MONITOR_DIR=${appDir}"
           "GAMBLING_STATE_DIR=${cfg.stateDir}"
           "KALSHI_ENV=${cfg.kalshiEnv}"
           "PATH=${lib.makeBinPath [ pkgs.nodejs_22 pkgs.coreutils ]}:/usr/bin:/bin"
