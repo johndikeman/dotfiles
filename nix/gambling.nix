@@ -62,6 +62,7 @@ let
     export GAMBLING_BANKROLL_REFRESH_MS=${toString cfg.bankrollRefreshMs}
     export GAMBLING_PRICE_SOURCE=${lib.escapeShellArg cfg.priceSource}
     export GAMBLING_EDGE_MARGIN=${toString cfg.edgeMargin}
+    export GAMBLING_MAX_FRACTION=${toString cfg.maxFraction}
     export GAMBLING_MIN_PRICE=${toString cfg.minPrice}
     export GAMBLING_MIN_PROB=${toString cfg.minProb}
     export GAMBLING_MAX_EDGE=${toString cfg.maxEdge}
@@ -148,6 +149,12 @@ in
       type = lib.types.float;
       default = 0.02;
       description = "Extra edge required for a ping on top of edgeThreshold (e.g. 2pp).";
+    };
+
+    maxFraction = lib.mkOption {
+      type = lib.types.float;
+      default = 0.04;
+      description = "Hard cap on stake as a fraction of bankroll (4% by default).";
     };
 
     minPrice = lib.mkOption {
