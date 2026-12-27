@@ -62,6 +62,10 @@ let
     export GAMBLING_BANKROLL_REFRESH_MS=${toString cfg.bankrollRefreshMs}
     export GAMBLING_PRICE_SOURCE=${lib.escapeShellArg cfg.priceSource}
     export GAMBLING_EDGE_MARGIN=${toString cfg.edgeMargin}
+    export GAMBLING_MIN_PRICE=${toString cfg.minPrice}
+    export GAMBLING_MIN_PROB=${toString cfg.minProb}
+    export GAMBLING_MAX_EDGE=${toString cfg.maxEdge}
+    export GAMBLING_REFLECT_APPLY=${if cfg.reflectApply then "1" else "0"}
     export GAMBLING_QUIET_START_HOUR=${toString cfg.quietStartHour}
     export GAMBLING_QUIET_END_HOUR=${toString cfg.quietEndHour}
     export GAMBLING_QUIET_TIME_ZONE=${lib.escapeShellArg cfg.quietTimeZone}
@@ -144,6 +148,30 @@ in
       type = lib.types.float;
       default = 0.02;
       description = "Extra edge required for a ping on top of edgeThreshold (e.g. 2pp).";
+    };
+
+    minPrice = lib.mkOption {
+      type = lib.types.float;
+      default = 0.35;
+      description = "Lowest per-share price we'll trade. kills longshot entries.";
+    };
+
+    minProb = lib.mkOption {
+      type = lib.types.float;
+      default = 0.70;
+      description = "Only alert when the picked side's model probability clears this floor.";
+    };
+
+    maxEdge = lib.mkOption {
+      type = lib.types.float;
+      default = 0.20;
+      description = "Sanity cap on fee-aware edge; above this is treated as a model bug.";
+    };
+
+    reflectApply = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Apply reflection tuning when it clears the bootstrap + improvement gates.";
     };
 
     quietStartHour = lib.mkOption {
