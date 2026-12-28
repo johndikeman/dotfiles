@@ -107,6 +107,62 @@ async function getMarket(nowMs = Date.now()) {
   }
 }
 
+// ---------------------------------------------------------- contract prices
+
+// kalshi's own yes-price history for this 15m contract, on the same clock as
+// the spot series. this is the line traders actually pay, not the underlying.
+const contractCache = new Map();
+
+function contractMid(bid, ask) {
+  const b = numberOrNull(bid);
+  const a = numberOrNull(ask);
+  if (b == null || a == null || a < b) return null;
+  return (b + a) / 2;
+}
+
+function candleContractPoint(c) {
+  const bid = c.yes_bid?.close_dollars;
+  const ask = c.yes_ask?.close_dollars;
+  const mid = contractMid(bid, ask);
+  if (mid == null || mid <= 0 || mid >= 1) return null;
+  return {
+    t: Number(c.end_period_ts) * 1000,
+    mid,
+    bid: numberOrNull(bid),
+    ask: numberOrNull(ask),
+  };
+}
+
+async function getContractSeries(market, nowMs) {
+  if (!market) return [];
+  const cached = contractCache.get(market.slug);
+  if (cached && nowMs - cached.at < 8000) return cached.points;
+
+  const start = Math.floor(market.startMs / 1000) - 60;
+  const end = Math.ceil(Math.min(nowMs, market.endMs) / 1000) + 60;
+  const url = `${KALSHI_BASE}/series/${SERIES}/markets/${encodeURIComponent(market.slug)}`
+    + `/candlesticks?start_ts=${start}&end_ts=${end}&period_interval=1`;
+  try {
+    const data = await fetchJson(url, { timeoutMs: 7000 });
+    const points = (data.candlesticks || [])
+      .map(candleContractPoint)
+      .filter(Boolean)
+      .filter((p) => p.t >= market.startMs - 60_000 && p.t <= nowMs + 60_000)
+      .sort((a, b) => a.t - b.t);
+    // a candle is stamped at the end of its minute; pull the first one back to
+    // the contract open so the line starts where the period starts.
+    if (points.length && points[0].t > market.startMs + 1000) {
+      points.unshift({ ...points[0], t: market.startMs });
+    }
+    contractCache.set(market.slug, { at: nowMs, points });
+    return points;
+  } catch (err) {
+    console.error(`[contract] ${err.message}`);
+    if (cached) return cached.points;
+    return [];
+  }
+}
+
 // ------------------------------------------------------------------ spot prices
 
 async function getBinanceCandles(limit = 40) {
@@ -264,7 +320,7 @@ function positionFromBet(bet, outcome) {
   };
 }
 
-function snapshot({ market, candles, spot, nowMs }) {
+function snapshot({ market, candles, spot, nowMs, contractSeries = [] }) {
   journal.poll();
   const series = buildSeries({ market, candles, spot, nowMs });
   // the watcher sleeps during quiet hours; fall back to kalshi's own up mid so
@@ -303,6 +359,23 @@ function snapshot({ market, candles, spot, nowMs }) {
   const livePrice = spot ?? (series.length ? series[series.length - 1].price : null);
   const remainingMs = market ? Math.max(0, market.endMs - nowMs) : null;
 
+  const liveMid = market ? contractMid(market.yesBid, market.yesAsk) : null;
+  const contractPoints = contractSeries
+    .filter((p) => Number.isFinite(p.t) && Number.isFinite(p.mid))
+    .sort((a, b) => a.t - b.t);
+  if (market && liveMid != null) {
+    const last = contractPoints[contractPoints.length - 1];
+    if (!last || nowMs - last.t > 1500) contractPoints.push({ t: nowMs, mid: liveMid, bid: market.yesBid, ask: market.yesAsk });
+    else {
+      last.t = nowMs;
+      last.mid = liveMid;
+      last.bid = market.yesBid;
+      last.ask = market.yesAsk;
+    }
+  }
+  const contractLast = contractPoints.length ? contractPoints[contractPoints.length - 1] : null;
+  const contractPrev = contractPoints.length > 1 ? contractPoints[contractPoints.length - 2] : null;
+
   return {
     now: nowMs,
     serverNow: Date.now(),
@@ -319,6 +392,18 @@ function snapshot({ market, candles, spot, nowMs }) {
     series,
     spot: livePrice,
     startPrice,
+    contract: market ? {
+      upMid: liveMid ?? contractLast?.mid ?? null,
+      upBid: market.yesBid ?? null,
+      upAsk: market.yesAsk ?? null,
+      downMid: (liveMid ?? contractLast?.mid) == null ? null : 1 - (liveMid ?? contractLast?.mid),
+      change: contractLast && contractPrev ? contractLast.mid - contractPrev.mid : null,
+      at: contractLast?.at || null,
+      // the settlement rule takes the simple average of the final 60 seconds.
+      averageStartMs: market.endMs - 60_000,
+      averageEndMs: market.endMs,
+    } : null,
+    contractSeries: contractPoints,
     delta: (livePrice != null && startPrice != null) ? livePrice - startPrice : null,
     deltaPct: (livePrice != null && startPrice) ? (livePrice - startPrice) / startPrice : null,
     distanceToTarget: (livePrice != null && market?.targetPrice != null)
@@ -376,8 +461,12 @@ const server = http.createServer(async (req, res) => {
     try {
       const nowMs = Date.now();
       const market = await getMarket(nowMs);
-      const { candles, spot } = await getPrices(nowMs);
-      return json(res, 200, snapshot({ market, candles, spot, nowMs }));
+      const [prices, contractSeries] = await Promise.all([
+        getPrices(nowMs),
+        getContractSeries(market, nowMs).catch(() => []),
+      ]);
+      const { candles, spot } = prices;
+      return json(res, 200, snapshot({ market, candles, spot, nowMs, contractSeries }));
     } catch (err) {
       console.error(`[state] ${err.message}`);
       return json(res, 503, { error: err.message, serverNow: Date.now() });

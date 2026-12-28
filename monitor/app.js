@@ -7,6 +7,9 @@ const el = {
   slug: document.getElementById("slug"),
   remaining: document.getElementById("remaining"),
   price: document.getElementById("price"),
+  contract: document.getElementById("contract"),
+  contractSpread: document.getElementById("contractSpread"),
+  downContract: document.getElementById("downContract"),
   start: document.getElementById("start"),
   move: document.getElementById("move"),
   target: document.getElementById("target"),
@@ -24,6 +27,10 @@ const PHOS_BRIGHT = "212, 255, 200";
 const PHOS_MID = "rgba(166, 255, 138, 0.72)";
 const PHOS_DIM = "rgba(166, 255, 138, 0.43)";
 const PHOS_FAINT = "rgba(166, 255, 138, 0.13)";
+const CYAN = "142, 226, 255";
+const CYAN_BRIGHT = "205, 244, 255";
+const CYAN_MID = "rgba(142, 226, 255, 0.65)";
+const CYAN_DIM = "rgba(142, 226, 255, 0.36)";
 
 let state = null;
 let clockSkew = 0;
@@ -111,6 +118,19 @@ function updateHud(now) {
     setHTML(el.price, `${whole}<span class="cents">.${cents}</span>`);
   } else {
     setHTML(el.price, "----.--");
+  }
+
+  const contract = state.contract;
+  if (contract?.upMid != null && Number.isFinite(contract.upMid)) {
+    setText(el.contract, `${(contract.upMid * 100).toFixed(1)}¢`);
+    setText(el.contractSpread, contract.upBid != null && contract.upAsk != null
+      ? `BID ${(contract.upBid * 100).toFixed(0)} / ASK ${(contract.upAsk * 100).toFixed(0)}`
+      : "NO QUOTE");
+    setText(el.downContract, `${((1 - contract.upMid) * 100).toFixed(1)}%`);
+  } else {
+    setText(el.contract, "--¢");
+    setText(el.contractSpread, "NO QUOTE");
+    setText(el.downContract, "--");
   }
 
   setText(el.start, fmt2(state.startPrice));
@@ -251,8 +271,16 @@ function drawChart(now) {
 
   const xOf = (t) => c.x + ((Math.max(start, Math.min(end, t)) - start) / span) * c.w;
   const yOf = (p) => c.y + ((max - p) / (max - min)) * c.h;
+  const yOfContract = (p) => c.y + (1 - Math.max(0, Math.min(1, p))) * c.h;
+
+  const contractSeries = (state.contractSeries || [])
+    .filter((p) => Number.isFinite(p.t) && Number.isFinite(p.mid))
+    .map((p) => ({ ...p, t: Math.max(start, Math.min(nowMs, p.t)) }))
+    .sort((a, b) => a.t - b.t);
 
   drawGrid(c, { start, end, min, max, xOf, yOf });
+  drawContractScale(c);
+  drawAverageWindow(c, { start, end, xOf, now });
   if (target != null) drawTarget(c, target, yOf, xOf);
 
   // future zone is deliberately left dark so the cat has somewhere to run.
@@ -260,7 +288,8 @@ function drawChart(now) {
   ctx.fillStyle = "rgba(0, 0, 0, 0.16)";
   ctx.fillRect(nowX, c.y, Math.max(0, c.x + c.w - nowX), c.h);
 
-  drawSeries(c, series, nowMs, xOf, yOf);
+  drawContractSeries(c, contractSeries, nowMs, xOf, yOfContract, now);
+  drawSeries(c, series, nowMs, xOf, yOf, now);
   drawCat(nowX, yOf(series[series.length - 1].price), now, c);
 }
 
@@ -274,6 +303,110 @@ function drawNoData(now) {
   ctx.fillStyle = PHOS_MID;
   ctx.fillText(dots, w / 2, h / 2 + 16);
   ctx.textAlign = "left";
+}
+
+function drawContractScale(c) {
+  ctx.save();
+  monofont(Math.max(9, Math.min(12, view.w * 0.0085)));
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  for (let i = 0; i <= 4; i++) {
+    const cents = 100 - i * 25;
+    const y = c.y + (c.h * i) / 4;
+    ctx.fillStyle = CYAN_DIM;
+    ctx.fillText(`${cents}¢`, c.x - 9, y);
+  }
+  ctx.restore();
+}
+
+function drawAverageWindow(c, { start, end, xOf, now }) {
+  const avgStart = end - 60_000;
+  const x0 = xOf(avgStart);
+  const x1 = xOf(end);
+  ctx.save();
+  // the settlement average is taken over the final minute. mark the area on
+  // the time axis so the line's progress into it is obvious.
+  const pulse = 0.5 + 0.5 * Math.sin(now / 900);
+  ctx.fillStyle = `rgba(255, 226, 142, ${0.045 + pulse * 0.018})`;
+  ctx.fillRect(x0, c.y, Math.max(2, x1 - x0), c.h);
+  ctx.strokeStyle = "rgba(255, 226, 142, 0.36)";
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 5]);
+  ctx.beginPath();
+  ctx.moveTo(x0 + 0.5, c.y);
+  ctx.lineTo(x0 + 0.5, c.y + c.h);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  monofont(Math.max(8, Math.min(10, view.w * 0.0075)));
+  ctx.fillStyle = "rgba(255, 226, 142, 0.72)";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  const label = "60S SETTLEMENT AVG";
+  const room = x1 - x0;
+  if (room > ctx.measureText(label).width + 8) {
+    ctx.fillText(label, (x0 + x1) / 2, c.y + 7);
+  } else {
+    ctx.textAlign = "right";
+    ctx.fillText("AVG", x1 - 3, c.y + 7);
+  }
+  ctx.restore();
+}
+
+function drawContractSeries(c, series, nowMs, xOf, yOf, now) {
+  const visible = series.filter((p) => p.t <= nowMs + 1000);
+  if (!visible.length) return;
+  const path = () => {
+    ctx.beginPath();
+    let first = true;
+    for (const p of visible) {
+      const x = xOf(p.t);
+      const y = yOf(p.mid);
+      if (first) { ctx.moveTo(x, y); first = false; }
+      else ctx.lineTo(x, y);
+    }
+  };
+
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  const pulse = 0.5 + 0.5 * Math.sin(now / 520);
+  ctx.shadowColor = `rgba(${CYAN}, 0.7)`;
+  for (const pass of [
+    { width: 7, color: "rgba(142, 226, 255, 0.055)", blur: 20 },
+    { width: 2.8, color: "rgba(142, 226, 255, 0.28)", blur: 14 },
+    { width: 1.45, color: `rgba(${CYAN_BRIGHT}, ${0.68 + pulse * 0.16})`, blur: 7 },
+  ]) {
+    ctx.lineWidth = pass.width;
+    ctx.strokeStyle = pass.color;
+    ctx.shadowBlur = pass.blur;
+    path();
+    ctx.stroke();
+  }
+
+  const b = visible[visible.length - 1];
+  const bx = xOf(b.t);
+  const by = yOf(b.mid);
+  ctx.shadowBlur = 16;
+  ctx.fillStyle = `rgba(${CYAN_BRIGHT}, 0.7)`;
+  ctx.beginPath();
+  ctx.arc(bx, by, 2.2 + pulse * 1.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = `rgba(${CYAN}, ${0.25 + pulse * 0.25})`;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(bx, by, 5.5 + pulse * 2.5, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // dim guide to the contract's current value at the right edge.
+  ctx.strokeStyle = CYAN_DIM;
+  ctx.setLineDash([2, 8]);
+  ctx.beginPath();
+  ctx.moveTo(bx, by);
+  ctx.lineTo(c.x + c.w, by);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
 }
 
 function drawGrid(c, { start, end, min, max, xOf, yOf }) {
@@ -363,7 +496,7 @@ function drawTarget(c, target, yOf, xOf) {
   ctx.restore();
 }
 
-function drawSeries(c, series, nowMs, xOf, yOf) {
+function drawSeries(c, series, nowMs, xOf, yOf, now = Date.now()) {
   const visible = series.filter((p) => p.t <= nowMs + 1000);
   if (!visible.length) return;
 
@@ -418,16 +551,21 @@ function drawSeries(c, series, nowMs, xOf, yOf) {
   // begin / end markers
   const a = visible[0];
   const b = visible[visible.length - 1];
+  const pulse = 0.5 + 0.5 * Math.sin(now / 470);
   ctx.save();
   ctx.fillStyle = PHOS_MID;
   ctx.beginPath();
   ctx.arc(xOf(a.t), yOf(a.price), 2.2, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = PHOS_MID;
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = `rgba(${PHOS_BRIGHT}, ${0.5 + pulse * 0.35})`;
+  ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.arc(xOf(b.t), yOf(b.price), 5.5, 0, Math.PI * 2);
+  ctx.arc(xOf(b.t), yOf(b.price), 4.8 + pulse * 2.4, 0, Math.PI * 2);
   ctx.stroke();
+  ctx.fillStyle = `rgba(${PHOS_BRIGHT}, ${0.6 + pulse * 0.3})`;
+  ctx.beginPath();
+  ctx.arc(xOf(b.t), yOf(b.price), 1.8 + pulse, 0, Math.PI * 2);
+  ctx.fill();
 
   // dashed flight path to the far edge, just a hint of where the tape is going.
   ctx.strokeStyle = "rgba(166, 255, 138, 0.13)";

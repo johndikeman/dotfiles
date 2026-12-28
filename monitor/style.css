@@ -181,6 +181,34 @@ html, body {
 
 .price .cents { color: var(--phos-bright); }
 
+.contract-row {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.contract-label {
+  font-size: clamp(9px, 0.82vw, 12px);
+  color: var(--phos-dim);
+  letter-spacing: 0.22em;
+}
+
+.contract {
+  font-size: clamp(26px, 3.5vw, 54px);
+  line-height: 0.95;
+  color: var(--phos-bright);
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  text-shadow: 0 0 16px rgba(166, 255, 138, 0.75);
+}
+
+.contract-spread {
+  font-size: clamp(9px, 0.85vw, 12px);
+  color: var(--phos-dim);
+}
+
 .price-meta {
   display: flex;
   flex-wrap: wrap;
