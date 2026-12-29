@@ -8,6 +8,7 @@
     ./nix/disk-pressure.nix
     ./nix/gambling.nix
     ./nix/gambling-monitor.nix
+    ./nix/gambling-news.nix
   ];
 
   # eth 15m watcher: alerts + yes/no buttons; results land in a thread.
@@ -246,12 +247,7 @@
       interval = "Sun *-*-* 10:00:00";
     };
 
-    # every 2h: research macro/crypto news and write the gambling bot's prior.
-    purposes.gambling-news = {
-      # every 2h during the active day (08:00–24:00 CT), never 00:00–08:00
-      interval = "*-*-* 08/2:00:00 America/Chicago";
-    };
-
+    # gambling-news moved to dude2 (nix/gambling-news.nix).
     # sync john's second obsidian vault (recipes) alongside main
     obsidianSync.extraVaults = [
       {
