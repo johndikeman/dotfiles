@@ -438,6 +438,8 @@ function contentType(file) {
   if (file.endsWith(".html")) return "text/html; charset=utf-8";
   if (file.endsWith(".js")) return "text/javascript; charset=utf-8";
   if (file.endsWith(".css")) return "text/css; charset=utf-8";
+  if (file.endsWith(".woff2")) return "font/woff2";
+  if (file.endsWith(".woff")) return "font/woff";
   if (file.endsWith(".svg")) return "image/svg+xml";
   return "application/octet-stream";
 }

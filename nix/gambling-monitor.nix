@@ -45,6 +45,8 @@ in
       "${appDir}/index.html".source = ../monitor/index.html;
       "${appDir}/app.js".source = ../monitor/app.js;
       "${appDir}/style.css".source = ../monitor/style.css;
+      "${appDir}/fonts/DSEG7Classic-Bold.woff2".source = ../monitor/fonts/DSEG7Classic-Bold.woff2;
+      "${appDir}/fonts/DSEG-LICENSE.txt".source = ../monitor/fonts/DSEG-LICENSE.txt;
     };
 
     systemd.user.services.dude-gambling-monitor = {

@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "DSEG7";
+  src: url("./fonts/DSEG7Classic-Bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
 :root {
   --phos: #a6ff8a;
   --phos-bright: #d4ffc8;
@@ -95,14 +103,13 @@ html, body {
 
 .topline,
 .bottline {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   gap: 24px;
 }
 
 .topline > div:first-child {
-  flex: 1 1 auto;
   min-width: 0;
 }
 
@@ -139,6 +146,7 @@ html, body {
 }
 
 .remaining {
+  font-family: "DSEG7", ui-monospace, monospace;
   font-size: clamp(36px, 6.2vw, 96px);
   font-weight: 700;
   letter-spacing: 0.035em;
@@ -170,63 +178,104 @@ html, body {
   letter-spacing: 0.22em;
 }
 
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: end;
+  gap: clamp(20px, 3.5vw, 62px);
+}
+
+.hero-metric {
+  min-width: 0;
+}
+
+.hero-metric .price-label {
+  margin-bottom: 8px;
+}
+
+.seven {
+  font-family: "DSEG7", ui-monospace, monospace;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
 .price {
   font-size: clamp(40px, 7.2vw, 112px);
-  font-weight: 700;
   line-height: 0.88;
-  letter-spacing: -0.015em;
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .price .cents { color: var(--phos-bright); }
 
-.contract-row {
+.contract {
   display: flex;
   align-items: baseline;
-  gap: 14px;
-  margin-top: 8px;
-  font-variant-numeric: tabular-nums;
-}
-
-.contract-label {
-  font-size: clamp(9px, 0.82vw, 12px);
-  color: var(--phos-dim);
-  letter-spacing: 0.22em;
-}
-
-.contract {
-  font-size: clamp(26px, 3.5vw, 54px);
-  line-height: 0.95;
+  gap: 5px;
+  font-size: clamp(40px, 7.2vw, 112px);
+  line-height: 0.88;
   color: var(--phos-bright);
-  font-weight: 700;
-  letter-spacing: 0.015em;
+  white-space: nowrap;
   text-shadow: 0 0 16px rgba(166, 255, 138, 0.75);
 }
 
-.contract-spread {
+.contract-unit {
+  font-family: "Courier New", "Nimbus Mono PS", ui-monospace, monospace;
+  font-size: clamp(15px, 1.5vw, 25px);
+  color: var(--phos-dim);
+  letter-spacing: 0;
+}
+
+.contract-detail {
+  display: flex;
+  align-items: baseline;
+  gap: 22px;
+  margin-top: 12px;
+  padding-top: 9px;
+  border-top: 1px solid var(--phos-faint);
   font-size: clamp(9px, 0.85vw, 12px);
   color: var(--phos-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.contract-detail b {
+  color: var(--phos);
+  font-weight: 400;
 }
 
 .price-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin-top: 8px;
+  padding-top: 9px;
+  border-top: 1px solid var(--phos-faint);
   font-size: clamp(10px, 1vw, 15px);
   color: var(--phos-dim);
   font-variant-numeric: tabular-nums;
 }
 
+.price-meta > span {
+  display: grid;
+  gap: 4px;
+  padding: 0 18px;
+  border-left: 1px solid var(--phos-faint);
+}
+
+.price-meta > span:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
 .price-meta b {
   color: var(--phos);
   font-weight: 400;
+  white-space: nowrap;
 }
 
 .right-panel {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto auto auto;
   align-items: stretch;
   gap: 14px;
   padding-bottom: 2px;
@@ -284,12 +333,20 @@ html, body {
   font-size: clamp(9px, 0.82vw, 12px);
   line-height: 1.55;
   color: var(--phos-dim);
+  display: grid;
+  gap: 1px;
+}
+
+.recent > div {
+  display: grid;
+  grid-template-columns: 7ch 4ch auto;
+  gap: 8px;
+  align-items: baseline;
 }
 
 .recent .win,
 .recent .loss {
-  display: inline-block;
-  min-width: 7ch;
+  white-space: nowrap;
 }
 
 .recent .win { color: var(--phos-bright); }
@@ -316,17 +373,21 @@ html, body {
   .right-panel {
     display: grid;
     grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto;
     gap: 8px 18px;
   }
   .position { grid-column: 1 / -1; min-height: 0; }
   .recent { display: none; }
-  .price { font-size: clamp(38px, 12vw, 72px); }
+  .hero-grid { grid-template-columns: 1fr; gap: 14px; }
+  .price, .contract { font-size: clamp(38px, 12vw, 72px); }
   .remaining { font-size: clamp(34px, 11vw, 64px); }
+  .price-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .price-meta > span:nth-child(3) { padding-left: 0; border-left: 0; }
 }
 
 @media (max-height: 560px) {
   .bottom { align-items: end; }
   .position, .recent { display: none; }
   .remaining { font-size: clamp(30px, 5vw, 58px); }
-  .price { font-size: clamp(34px, 5.6vw, 68px); }
+  .price, .contract { font-size: clamp(34px, 5.6vw, 68px); }
 }

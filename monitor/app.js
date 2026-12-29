@@ -122,13 +122,13 @@ function updateHud(now) {
 
   const contract = state.contract;
   if (contract?.upMid != null && Number.isFinite(contract.upMid)) {
-    setText(el.contract, `${(contract.upMid * 100).toFixed(1)}¢`);
+    setText(el.contract, `${(contract.upMid * 100).toFixed(1)}`);
     setText(el.contractSpread, contract.upBid != null && contract.upAsk != null
       ? `BID ${(contract.upBid * 100).toFixed(0)} / ASK ${(contract.upAsk * 100).toFixed(0)}`
       : "NO QUOTE");
     setText(el.downContract, `${((1 - contract.upMid) * 100).toFixed(1)}%`);
   } else {
-    setText(el.contract, "--¢");
+    setText(el.contract, "--.-");
     setText(el.contractSpread, "NO QUOTE");
     setText(el.downContract, "--");
   }
@@ -198,7 +198,7 @@ function updateRecent() {
   const rows = recent.slice(0, 4).map((r) => {
     const cls = r.won ? "win" : "loss";
     const side = String(r.side || "?").toUpperCase();
-    return `<div><span class="${cls}">${fmtMoney(r.pnl)}</span> ${side} ${clockTime(Date.parse(r.outcomeAt || 0))}</div>`;
+    return `<div><span class="${cls}">${fmtMoney(r.pnl)}</span><span>${side}</span><span>${clockTime(Date.parse(r.outcomeAt || 0))}</span></div>`;
   });
   setHTML(el.recent, rows.join(""));
 }
@@ -227,7 +227,16 @@ function chartBounds() {
   const left = Math.max(52, w * 0.07);
   const rightPad = Math.max(92, Math.min(190, w * 0.12));
   const top = Math.max(112, Math.min(h * 0.17, 150));
-  const bottom = Math.max(190, Math.min(h * 0.31, 290));
+  // keep the chart above the actual HUD block instead of guessing its height:
+  // the seven-segment hero row is taller than the old spot price on mobile.
+  let bottom = Math.max(190, Math.min(h * 0.31, 290));
+  const hudBottom = document.querySelector(".bottom");
+  if (hudBottom) {
+    const r = hudBottom.getBoundingClientRect();
+    if (r.height > 0 && r.top > top + 120) {
+      bottom = h - r.top + 18;
+    }
+  }
   return {
     x: left,
     y: top,

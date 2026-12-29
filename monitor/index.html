@@ -24,19 +24,27 @@
 
     <div class="bottom">
       <div class="price-block">
-        <div class="price-label">ETH / USD &nbsp;·&nbsp; SPOT</div>
-        <div class="price" id="price">----.--</div>
-        <div class="contract-row">
-          <span class="contract-label">CONTRACT UP</span>
-          <span class="contract" id="contract">--¢</span>
-          <span class="contract-spread" id="contractSpread">BID -- / ASK --</span>
+        <div class="hero-grid">
+          <div class="hero-metric">
+            <div class="price-label">ETH / USD &nbsp;·&nbsp; SPOT</div>
+            <div class="price seven" id="price">----.--</div>
+          </div>
+          <div class="hero-metric contract-metric">
+            <div class="price-label">CONTRACT &nbsp;·&nbsp; UP</div>
+            <div class="contract seven">
+              <span id="contract">--.-</span><span class="contract-unit">¢</span>
+            </div>
+          </div>
+        </div>
+        <div class="contract-detail">
+          <span id="contractSpread">BID -- / ASK --</span>
+          <span>IMPLIED DOWN <b id="downContract">--</b></span>
         </div>
         <div class="price-meta">
           <span>START <b id="start">--</b></span>
           <span>MOVE <b id="move">--</b></span>
           <span>TARGET <b id="target">--</b></span>
           <span>VS TARGET <b id="distance">--</b></span>
-          <span>IMPLIED DOWN <b id="downContract">--</b></span>
         </div>
       </div>
 
