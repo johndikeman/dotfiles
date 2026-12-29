@@ -224,9 +224,13 @@ async function refresh() {
 function chartBounds() {
   const w = view.w;
   const h = view.h;
-  const left = Math.max(52, w * 0.07);
-  const rightPad = Math.max(92, Math.min(190, w * 0.12));
-  const top = Math.max(112, Math.min(h * 0.17, 150));
+  const narrow = w <= 600;
+  // phones can afford much tighter gutters: the old 52px + 92px side margins
+  // were eating over a third of a 390px viewport. keep just enough for the
+  // 0-100¢ scale on the left and two-decimal USD labels on the right.
+  const left = narrow ? 30 : Math.max(52, w * 0.07);
+  const rightPad = narrow ? 50 : Math.max(92, Math.min(190, w * 0.12));
+  const top = narrow ? 98 : Math.max(112, Math.min(h * 0.17, 150));
   // keep the chart above the actual HUD block instead of guessing its height:
   // the seven-segment hero row is taller than the old spot price on mobile.
   let bottom = Math.max(190, Math.min(h * 0.31, 290));
@@ -315,15 +319,16 @@ function drawNoData(now) {
 }
 
 function drawContractScale(c) {
+  const narrow = view.w <= 600;
   ctx.save();
-  monofont(Math.max(9, Math.min(12, view.w * 0.0085)));
+  monofont(Math.max(8, Math.min(narrow ? 10 : 12, view.w * 0.0085)));
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
   for (let i = 0; i <= 4; i++) {
     const cents = 100 - i * 25;
     const y = c.y + (c.h * i) / 4;
     ctx.fillStyle = CYAN_DIM;
-    ctx.fillText(`${cents}¢`, c.x - 9, y);
+    ctx.fillText(`${cents}¢`, c.x - (narrow ? 5 : 9), y);
   }
   ctx.restore();
 }
@@ -423,7 +428,7 @@ function drawGrid(c, { start, end, min, max, xOf, yOf }) {
   ctx.lineWidth = 1;
 
   // horizontal price grid
-  monofont(Math.max(9, Math.min(12, view.w * 0.0085)));
+  monofont(Math.max(8, Math.min(view.w <= 600 ? 10 : 12, view.w * 0.0085)));
   ctx.textBaseline = "middle";
   for (let i = 0; i <= 4; i++) {
     const value = min + ((max - min) * i) / 4;
@@ -435,7 +440,7 @@ function drawGrid(c, { start, end, min, max, xOf, yOf }) {
     ctx.stroke();
     ctx.fillStyle = PHOS_DIM;
     ctx.textAlign = "left";
-    ctx.fillText(value.toFixed(2), c.x + c.w + 12, y);
+    ctx.fillText(value.toFixed(2), c.x + c.w + (view.w <= 600 ? 6 : 12), y);
   }
 
   // vertical 3-minute grid + time labels

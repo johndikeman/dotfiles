@@ -406,8 +406,9 @@ html, body {
   }
   .position { grid-column: 1 / -1; min-height: 0; }
   .recent { display: none; }
-  .hero-grid { grid-template-columns: 1fr; gap: 14px; }
-  .price, .contract { font-size: clamp(38px, 12vw, 72px); }
+  .hero-grid { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 12px; }
+  .hero-metric .price-label { white-space: nowrap; }
+  .price, .contract { font-size: clamp(32px, 10.6vw, 64px); }
   .remaining { font-size: clamp(34px, 11vw, 64px); }
   .price-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .price-meta > span:nth-child(3) { padding-left: 0; border-left: 0; }
