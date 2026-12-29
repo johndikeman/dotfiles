@@ -85,7 +85,7 @@ function pickMarket(markets, nowMs) {
 let marketCache = { at: 0, market: null, markets: [] };
 
 async function getMarket(nowMs = Date.now()) {
-  const cacheFresh = nowMs - marketCache.at < 12_000;
+  const cacheFresh = nowMs - marketCache.at < 6000;
   const stillInWindow = marketCache.market && nowMs < marketCache.market.endMs;
   if (cacheFresh && stillInWindow) return marketCache.market;
 
@@ -133,22 +133,72 @@ function candleContractPoint(c) {
   };
 }
 
-async function getContractSeries(market, nowMs) {
-  if (!market) return [];
-  const cached = contractCache.get(market.slug);
-  if (cached && nowMs - cached.at < 8000) return cached.points;
-
+async function getContractCandles(market, nowMs) {
   const start = Math.floor(market.startMs / 1000) - 60;
   const end = Math.ceil(Math.min(nowMs, market.endMs) / 1000) + 60;
   const url = `${KALSHI_BASE}/series/${SERIES}/markets/${encodeURIComponent(market.slug)}`
     + `/candlesticks?start_ts=${start}&end_ts=${end}&period_interval=1`;
+  const data = await fetchJson(url, { timeoutMs: 7000 });
+  return (data.candlesticks || [])
+    .map(candleContractPoint)
+    .filter(Boolean)
+    .filter((p) => p.t >= market.startMs - 60_000 && p.t <= nowMs + 60_000)
+    .sort((a, b) => a.t - b.t);
+}
+
+/**
+ * kalshi only exposes 1-minute contract candles, so the old line had just
+ * 15 vertices. the public trades feed has exact timestamps; aggregate it into
+ * 5-second volume-weighted buckets for a much finer contract curve, paging
+ * back far enough to cover the contract open.
+ */
+async function getContractTradeSeries(market, nowMs) {
+  let cursor = null;
+  const trades = [];
+  for (let page = 0; page < 6; page++) {
+    const params = new URLSearchParams({ ticker: market.slug, limit: "1000" });
+    if (cursor) params.set("cursor", cursor);
+    const data = await fetchJson(`${KALSHI_BASE}/markets/trades?${params.toString()}`, { timeoutMs: 7000 });
+    const batch = data.trades || [];
+    trades.push(...batch);
+    const oldest = batch.length ? Date.parse(batch[batch.length - 1].created_time) : NaN;
+    if (!data.cursor || !batch.length || (Number.isFinite(oldest) && oldest <= market.startMs)) break;
+    cursor = data.cursor;
+  }
+
+  const buckets = new Map();
+  for (const trade of trades) {
+    const t = Date.parse(trade.created_time);
+    const yes = numberOrNull(trade.yes_price_dollars);
+    const no = numberOrNull(trade.no_price_dollars);
+    const price = yes ?? (no == null ? null : 1 - no);
+    const count = numberOrNull(trade.count_fp) ?? 1;
+    if (!Number.isFinite(t) || price == null || price <= 0 || price >= 1 || count <= 0) continue;
+    if (t < market.startMs || t > nowMs) continue;
+    const bucketMs = Math.floor(t / 5000) * 5000;
+    const b = buckets.get(bucketMs) || { t: bucketMs, pv: 0, vol: 0 };
+    b.pv += price * count;
+    b.vol += count;
+    buckets.set(bucketMs, b);
+  }
+
+  const points = [...buckets.values()]
+    .sort((a, b) => a.t - b.t)
+    .map((b) => ({ t: b.t, mid: b.pv / b.vol }));
+  if (points.length && points[0].t > market.startMs + 1000) {
+    points.unshift({ t: market.startMs, mid: points[0].mid });
+  }
+  return points;
+}
+
+async function getContractSeries(market, nowMs) {
+  if (!market) return [];
+  const cached = contractCache.get(market.slug);
+  if (cached && nowMs - cached.at < 15_000) return cached.points;
+
   try {
-    const data = await fetchJson(url, { timeoutMs: 7000 });
-    const points = (data.candlesticks || [])
-      .map(candleContractPoint)
-      .filter(Boolean)
-      .filter((p) => p.t >= market.startMs - 60_000 && p.t <= nowMs + 60_000)
-      .sort((a, b) => a.t - b.t);
+    let points = await getContractTradeSeries(market, nowMs);
+    if (!points.length) points = await getContractCandles(market, nowMs);
     // a candle is stamped at the end of its minute; pull the first one back to
     // the contract open so the line starts where the period starts.
     if (points.length && points[0].t > market.startMs + 1000) {
@@ -165,8 +215,10 @@ async function getContractSeries(market, nowMs) {
 
 // ------------------------------------------------------------------ spot prices
 
-async function getBinanceCandles(limit = 40) {
-  const url = `${BINANCE}/klines?symbol=ETHUSDT&interval=1m&limit=${limit}`;
+async function getBinanceCandles(limit = 1000) {
+  // 1-second candles: the 15m contract window is 900s, so one request covers
+  // the whole line at much finer resolution than the old 1-minute series.
+  const url = `${BINANCE}/klines?symbol=ETHUSDT&interval=1s&limit=${limit}`;
   const rows = await fetchJson(url, { timeoutMs: 7000 });
   if (!Array.isArray(rows)) return [];
   return rows.map((r) => ({
@@ -182,18 +234,21 @@ async function getBinanceSpot() {
   return numberOrNull(data.price);
 }
 
-let priceCache = { at: 0, candles: [], spot: null };
+let priceCache = { candlesAt: 0, candles: [], spot: null };
 
 async function getPrices(nowMs) {
-  // candles only need refreshing when a new 1m bar appears; spot on every poll.
-  const needCandles = nowMs - priceCache.at > 25_000 || !priceCache.candles.length;
+  // 1s candles refresh every few seconds; spot on every poll. keep separate
+  // timestamps so updating spot doesn't accidentally suppress the candle fetch.
+  const needCandles = nowMs - priceCache.candlesAt > 3000 || !priceCache.candles.length;
   const [candles, spot] = await Promise.all([
     needCandles ? getBinanceCandles().catch(() => null) : Promise.resolve(null),
     getBinanceSpot().catch(() => null),
   ]);
-  if (candles) priceCache.candles = candles;
+  if (candles) {
+    priceCache.candles = candles;
+    priceCache.candlesAt = nowMs;
+  }
   if (spot != null) priceCache.spot = spot;
-  priceCache.at = nowMs;
   return { candles: priceCache.candles, spot: priceCache.spot, stale: !priceCache.candles.length };
 }
 

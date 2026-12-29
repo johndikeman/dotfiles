@@ -275,7 +275,7 @@ html, body {
 
 .right-panel {
   display: grid;
-  grid-template-rows: auto auto auto;
+  grid-template-rows: auto;
   align-items: stretch;
   gap: 14px;
   padding-bottom: 2px;
@@ -289,6 +289,8 @@ html, body {
 }
 
 .pup {
+  font-family: "DSEG7", ui-monospace, monospace;
+  font-weight: 700;
   font-size: clamp(24px, 3vw, 48px);
   line-height: 0.9;
   font-variant-numeric: tabular-nums;
@@ -326,6 +328,32 @@ html, body {
 
 .position .empty {
   color: var(--phos-dim);
+}
+
+.position-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  align-self: start;
+  padding: 5px 8px;
+  margin-top: -4px;
+  border: 1px solid var(--phos-faint);
+  color: var(--phos-dim);
+  font-size: clamp(9px, 0.8vw, 12px);
+  letter-spacing: 0.16em;
+  text-decoration: none;
+  pointer-events: auto;
+}
+
+.position-link span {
+  color: var(--phos);
+}
+
+.position-link:hover,
+.position-link:focus-visible {
+  border-color: var(--phos-dim);
+  color: var(--phos-bright);
+  outline: none;
 }
 
 .recent {
