@@ -12,6 +12,7 @@ expands into a control center:
 - per-application volume and per-application output routing (move a stream to
   another sink with `pactl move-sink-input`)
 - shortcuts to EasyEffects and pavucontrol
+- a power tile that opens the same wofi power menu as before
 - a night-light tile that starts/stops the `hyprsunset` systemd user service
 - a small animated brightness/volume HUD (OSD) driven by the keyboard keys
 

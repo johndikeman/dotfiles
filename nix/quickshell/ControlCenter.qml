@@ -257,6 +257,17 @@ PanelWindow {
                     accent: theme.yellow
                     onClicked: win.toggleNightLight()
                 }
+
+                ToggleTile {
+                    Layout.fillWidth: true
+                    icon: "⏻"
+                    label: "power"
+                    accent: theme.red
+                    onClicked: {
+                        win.dismissRequested();
+                        Quickshell.execDetached(["powermenu.sh"]);
+                    }
+                }
             }
 
             // ---- wifi -------------------------------------------------
