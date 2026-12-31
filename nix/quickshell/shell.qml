@@ -2,7 +2,7 @@ import Quickshell
 import Quickshell.Hyprland
 
 // macOS-style control center, plus the tiny brightness/volume HUD.
-// The bar entry lives in waybar (custom/controlcenter); this shell only owns
+// The bar entry is the moon module in waybar; this shell only owns
 // the animated panel and the OSD.
 ShellRoot {
     id: root

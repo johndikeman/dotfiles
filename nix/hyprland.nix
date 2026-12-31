@@ -34,19 +34,6 @@ let
     text = builtins.readFile ../scripts/brightnessbuttons.sh;
   };
 
-  controlCenterStatus = pkgs.writeShellApplication {
-    name = "controlcenter-status.sh";
-    runtimeInputs = [
-      pkgs.pamixer
-      pkgs.networkmanager
-      pkgs.bluez
-      pkgs.gawk
-      pkgs.gnused
-      pkgs.jq
-    ];
-    text = builtins.readFile ../scripts/controlcenter-status.sh;
-  };
-
   sysmonPython = pkgs.writeText "waybar-sysmon.py" (
     builtins.readFile ../scripts/waybar-sysmon.py
   );
@@ -65,6 +52,12 @@ let
     '';
   };
 
+  controlCenterToggle = pkgs.writeShellApplication {
+    name = "controlcenter-toggle";
+    runtimeInputs = [ pkgs.quickshell pkgs.systemd ];
+    text = builtins.readFile ../scripts/controlcenter-toggle.sh;
+  };
+
   moonPhasePython = pkgs.writeText "moon-phase.py" (
     builtins.readFile ../scripts/moon-phase.py
   );
@@ -76,10 +69,6 @@ let
       exec ${pkgs.python3}/bin/python3 ${moonPhasePython}
     '';
   };
-
-  # Waybar's control-center entry only makes sense while the panel is enabled.
-  controlCenterEnabled =
-    config.programs.quickshellControlCenter.controlCenter.enable or false;
 in
 {
   home.packages = with pkgs; [
@@ -117,7 +106,7 @@ in
     osdHelper
     volumeScript
     brightnessScript
-    controlCenterStatus
+    controlCenterToggle
     sysmon
     moonPhase
     pavucontrol
@@ -236,14 +225,12 @@ in
           "hyprland/window"
         ];
         modules-center = [ "clock" ];
-        modules-right =
-          (if controlCenterEnabled then [ "custom/controlcenter" ] else [ "network" "pulseaudio" ])
-          ++ [
-            "custom/sysmon"
-            "battery"
-            "tray"
-            "custom/powermenu"
-          ];
+        modules-right = [
+          "custom/sysmon"
+          "battery"
+          "tray"
+          "custom/powermenu"
+        ];
 
         "custom/sysmon" = {
           exec = "waybar-sysmon";
@@ -255,21 +242,12 @@ in
           on-click = "kitty -e btop";
         };
 
-        "custom/controlcenter" = {
-          exec = "controlcenter-status.sh";
-          interval = 2;
-          return-type = "json";
-          tooltip = true;
-          on-click = "quickshell ipc -c control-center call controlCenter toggle";
-          on-click-right = "pavucontrol";
-        };
-
         "custom/powermenu" = {
           exec = "moon-phase";
           interval = 1800;
           return-type = "json";
           tooltip = true;
-          on-click = "quickshell ipc -c control-center call controlCenter toggle";
+          on-click = "controlcenter-toggle";
         };
 
         "hyprland/workspaces" = {
