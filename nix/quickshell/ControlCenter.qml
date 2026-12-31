@@ -278,6 +278,12 @@ PanelWindow {
                 }
             }
 
+            // ---- screen brightness ------------------------------------
+            BrightnessSection {
+                Layout.fillWidth: true
+                active: win.shown
+            }
+
             // ---- wifi -------------------------------------------------
             WifiSection {
                 id: wifi
