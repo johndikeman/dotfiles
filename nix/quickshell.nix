@@ -124,6 +124,9 @@ in
         Description = "Quickshell macOS-style control center";
         PartOf = [ "hyprland-session.target" ];
         After = [ "hyprland-session.target" ];
+        # Restart when the generated QML changes so a rebuild actually applies
+        # control-center edits instead of leaving the old process running.
+        X-Restart-Triggers = [ "${configDir}" ];
       };
       Service = {
         Type = "simple";

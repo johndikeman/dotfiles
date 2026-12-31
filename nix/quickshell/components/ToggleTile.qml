@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 
 import ".."
 // Rounded control-center tile used for wifi / bluetooth / shortcuts.
@@ -13,8 +14,9 @@ Rectangle {
 
     Theme { id: theme }
 
-    implicitWidth: 76
+    implicitWidth: 64
     implicitHeight: 72
+    Layout.minimumWidth: 0
     radius: theme.smallRadius
     color: active ? Qt.alpha(accent, 0.24) : Qt.alpha(theme.surfaceAlt, 0.55)
     border.width: 1
