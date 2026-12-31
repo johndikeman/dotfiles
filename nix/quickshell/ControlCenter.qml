@@ -11,7 +11,7 @@ import "components"
 import "."
 
 // The animated card itself. It is a wlr-layer-shell overlay anchored to the
-// top-right corner of the screen, right below the trigger pill.
+// top-right corner of the screen, right below the waybar.
 PanelWindow {
     id: win
 
@@ -25,7 +25,7 @@ PanelWindow {
         right: true
     }
     margins {
-        top: 102
+        top: 44
         right: 12
     }
 
@@ -52,10 +52,46 @@ PanelWindow {
     readonly property bool hasBattery: battery && battery.percentage !== undefined
     readonly property var btAdapter: Bluetooth.defaultAdapter
 
+    property bool nightLightActive: false
+
+    function refreshNightLight(): void {
+        nightLightStatus.running = true;
+    }
+
+    function toggleNightLight(): void {
+        win.nightLightActive = !win.nightLightActive;
+        nightLightToggle.command = win.nightLightActive
+            ? ["systemctl", "--user", "start", "hyprsunset"]
+            : ["systemctl", "--user", "stop", "hyprsunset"];
+        nightLightToggle.running = true;
+    }
+
+    Process {
+        id: nightLightStatus
+        command: ["systemctl", "--user", "is-active", "hyprsunset"]
+        stdout: StdioCollector {
+            onStreamFinished: win.nightLightActive = this.text.trim() === "active"
+        }
+    }
+
+    Process {
+        id: nightLightToggle
+        command: []
+        onExited: win.refreshNightLight()
+    }
+
+    Timer {
+        id: nightLightPoll
+        interval: 1500
+        running: win.shown
+        repeat: true
+        onTriggered: win.refreshNightLight()
+    }
+
+    // Keep the window mapped for a moment while the exit animation plays.
     Timer {
         id: hideTimer
         interval: 230
-        onTriggered: if (!win.shown) win.visible = false
     }
 
     HyprlandFocusGrab {
@@ -74,9 +110,12 @@ PanelWindow {
 
     onShownChanged: {
         if (shown) {
+            hideTimer.stop();
+            win.refreshNightLight();
             wifi.startScan();
             bt.startScan();
         } else {
+            hideTimer.restart();
             wifi.stopScan();
             bt.stopScan();
         }
@@ -208,6 +247,15 @@ PanelWindow {
                     label: "sound"
                     accent: theme.orange
                     onClicked: Quickshell.execDetached(["pavucontrol"])
+                }
+
+                ToggleTile {
+                    Layout.fillWidth: true
+                    icon: "🌙"
+                    label: "night"
+                    active: win.nightLightActive
+                    accent: theme.yellow
+                    onClicked: win.toggleNightLight()
                 }
             }
 

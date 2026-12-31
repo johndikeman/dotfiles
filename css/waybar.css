@@ -19,6 +19,7 @@
 #memory,
 #battery,
 #pulseaudio,
+#custom-controlcenter,
 #network,
 #bluetooth,
 #temperature,
@@ -99,6 +100,10 @@ window#waybar {
 }
 
 #pulseaudio {
+	background: #@base0B@;
+	box-shadow: @shadow_x@ @shadow_y@ 0px shade(#@base0B@, 0.8);
+}
+#custom-controlcenter {
 	background: #@base0B@;
 	box-shadow: @shadow_x@ @shadow_y@ 0px shade(#@base0B@, 0.8);
 }

@@ -69,7 +69,7 @@ in
       enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "Show the clickable top-right pill and enable the control center panel.";
+        description = "Enable the control center panel. The waybar entry point is configured separately in hyprland.nix.";
       };
     };
 

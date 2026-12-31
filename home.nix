@@ -118,9 +118,8 @@
   };
   programs.quickshellControlCenter = {
     enable = true;
-    # The macbook only uses the OSD for now; the full control-center pill can
-    # be enabled later once the desktop prototype is settled.
-    controlCenter.enable = false;
+    # Full control center, opened from the waybar module in hyprland.nix.
+    controlCenter.enable = true;
     osd.position = "top-center";
   };
   # Home Manager is pretty good at managing dotfiles. The primary way to manage
