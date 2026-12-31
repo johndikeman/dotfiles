@@ -370,6 +370,7 @@ in
   programs.kitty = lib.mkForce {
     enable = true;
     settings = {
+      remember_window_size = false;
       dynamic_background_opacity = true;
       window_padding_width = 10;
       background_opacity = "0.9";
