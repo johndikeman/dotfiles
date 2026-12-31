@@ -25,8 +25,8 @@ PanelWindow {
         right: true
     }
     margins {
-        top: 44
-        right: 12
+        top: 38
+        right: 65
     }
 
     implicitWidth: 380
@@ -93,7 +93,7 @@ PanelWindow {
         opacity: win.shown ? 1.0 : 0.0
         y: win.shown ? 0 : -16
         scale: win.shown ? 1.0 : 0.90
-        transformOrigin: Item.TopLeft
+        transformOrigin: Item.TopRight
 
         Behavior on opacity {
             NumberAnimation { duration: win.shown ? 180 : 110; easing.type: Easing.OutCubic }
