@@ -1,8 +1,8 @@
 # quickshell control center
 
 A small macOS-style floating island in the top-right corner of the screen.
-Click the control-center module in waybar (or press `SUPER+SHIFT+C`) and it
-expands into a control center:
+Click the moon phase emoji in waybar (or press `SUPER+SHIFT+C`) and it expands
+into a control center:
 
 - wifi on/off + scan + connect (open, saved, WPA/WPA2/SAE password prompt)
 - bluetooth on/off + scan, nearby/saved device list with battery, pair/connect,
@@ -42,9 +42,8 @@ programs.quickshellControlCenter = {
 ```
 
 Set `programs.quickshellControlCenter.controlCenter.enable = false` on machines
-that only want the HUD (e.g. a laptop without the full control-center button).
-`hyprland.nix` then leaves waybar's regular `network` + `pulseaudio` modules in
-place instead of the combined `custom/controlcenter` module.
+that only want the HUD (e.g. a laptop without the full control center). The moon
+module then has nothing to toggle.
 
 ## integration
 
@@ -86,17 +85,14 @@ hacks. Quickshell is a Qt/QML layer-shell shell: real `PanelWindow`s, QML
 animations, PipeWire/NetworkManager/Bluetooth/UPower services, and a plain
 `~/.config/quickshell` config. It is in nixpkgs as `pkgs.quickshell` (0.3.2).
 
-This is intentionally a control center first. The trigger is a `custom/controlcenter`
-module in waybar instead of its own always-on-top pill: waybar is a normal top
-layer, so it (and the entry point) disappear behind fullscreen games like the
-rest of the bar. The panel also closes itself when Hyprland reports a fullscreen
-workspace.
-
-With the module enabled, the bar entry replaces the old `pulseaudio`/`network`
-modules with one compact wifi + bluetooth + volume readout. Left-click toggles
-the panel; right-click opens pavucontrol. The next step would be to add a
-full-width `PanelWindow` bar (workspaces, title, clock) and turn waybar off in
-`hyprland.nix`.
+This is intentionally a control center first. The only trigger is the moon
+phase module (`custom/powermenu`) in waybar instead of its own always-on-top
+pill or a separate wifi/volume readout: waybar is a normal top layer, so it (and
+the entry point) disappear behind fullscreen games like the rest of the bar. The
+panel also closes itself when Hyprland reports a fullscreen workspace. Pressing
+the moon toggles the panel; the power tile inside it opens the old wofi power
+menu. The next step would be to add a full-width `PanelWindow` bar (workspaces,
+title, clock) and turn waybar off in `hyprland.nix`.
 
 ## files
 
@@ -107,6 +103,5 @@ full-width `PanelWindow` bar (workspaces, title, clock) and turn waybar off in
 - `Theme.qml.in` — base16 template filled by nix
 - `components/` — tiles, sliders, wifi/bluetooth/audio sections
 
-The waybar module is wired up in `../hyprland.nix`; its dynamic text comes from
-`../../scripts/controlcenter-status.sh`. The script has a small mock-based smoke
-test at `../../scripts/tests/controlcenter-status-test.sh` (run it with bash).
+The waybar entry is wired up in `../hyprland.nix`; its emoji/tooltip comes from
+`../../scripts/moon-phase.py`.
