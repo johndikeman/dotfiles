@@ -65,6 +65,18 @@ let
     '';
   };
 
+  moonPhasePython = pkgs.writeText "moon-phase.py" (
+    builtins.readFile ../scripts/moon-phase.py
+  );
+
+  moonPhase = pkgs.writeShellApplication {
+    name = "moon-phase";
+    runtimeInputs = [ pkgs.python3 ];
+    text = ''
+      exec ${pkgs.python3}/bin/python3 ${moonPhasePython}
+    '';
+  };
+
   # Waybar's control-center entry only makes sense while the panel is enabled.
   controlCenterEnabled =
     config.programs.quickshellControlCenter.controlCenter.enable or false;
@@ -107,6 +119,7 @@ in
     brightnessScript
     controlCenterStatus
     sysmon
+    moonPhase
     pavucontrol
     (pkgs.writeShellApplication {
       name = "powermenu.sh";
@@ -252,7 +265,10 @@ in
         };
 
         "custom/powermenu" = {
-          format = "🌖";
+          exec = "moon-phase";
+          interval = 1800;
+          return-type = "json";
+          tooltip = true;
           on-click = "powermenu.sh";
         };
 
