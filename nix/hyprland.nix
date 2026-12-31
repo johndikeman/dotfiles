@@ -34,13 +34,14 @@ let
     text = builtins.readFile ../scripts/brightnessbuttons.sh;
   };
 
-  sysmonPython = pkgs.writeText "waybar-sysmon.py" (
-    builtins.readFile ../scripts/waybar-sysmon.py
-  );
+  sysmonPython = pkgs.writeText "waybar-sysmon.py" (builtins.readFile ../scripts/waybar-sysmon.py);
 
   sysmon = pkgs.writeShellApplication {
     name = "waybar-sysmon";
-    runtimeInputs = [ pkgs.python3 pkgs.librsvg ];
+    runtimeInputs = [
+      pkgs.python3
+      pkgs.librsvg
+    ];
     text = ''
       exec ${pkgs.python3}/bin/python3 ${sysmonPython} \
         --out "$HOME/.cache/waybar/waybar-sysmon.png" \
@@ -54,13 +55,14 @@ let
 
   controlCenterToggle = pkgs.writeShellApplication {
     name = "controlcenter-toggle";
-    runtimeInputs = [ pkgs.quickshell pkgs.systemd ];
+    runtimeInputs = [
+      pkgs.quickshell
+      pkgs.systemd
+    ];
     text = builtins.readFile ../scripts/controlcenter-toggle.sh;
   };
 
-  moonPhasePython = pkgs.writeText "moon-phase.py" (
-    builtins.readFile ../scripts/moon-phase.py
-  );
+  moonPhasePython = pkgs.writeText "moon-phase.py" (builtins.readFile ../scripts/moon-phase.py);
 
   moonPhase = pkgs.writeShellApplication {
     name = "moon-phase";
@@ -185,9 +187,11 @@ in
     configType = "lua";
     settings = { };
 
-    extraConfig = builtins.readFile (pkgs.replaceVars ./main.lua {
-      wallpapers = "${inputs.wallpapers}";
-    });
+    extraConfig = builtins.readFile (
+      pkgs.replaceVars ./main.lua {
+        wallpapers = "${inputs.wallpapers}";
+      }
+    );
 
     xwayland = {
       enable = true;
