@@ -47,6 +47,24 @@ let
     text = builtins.readFile ../scripts/controlcenter-status.sh;
   };
 
+  sysmonPython = pkgs.writeText "waybar-sysmon.py" (
+    builtins.readFile ../scripts/waybar-sysmon.py
+  );
+
+  sysmon = pkgs.writeShellApplication {
+    name = "waybar-sysmon";
+    runtimeInputs = [ pkgs.python3 pkgs.librsvg ];
+    text = ''
+      exec ${pkgs.python3}/bin/python3 ${sysmonPython} \
+        --out "$HOME/.cache/waybar/waybar-sysmon.png" \
+        --state "$HOME/.cache/waybar/waybar-sysmon-state.json" \
+        --cpu-color "#${config.colorScheme.palette.base0A}" \
+        --mem-color "#${config.colorScheme.palette.base0D}" \
+        --gpu-color "#${config.colorScheme.palette.base0E}" \
+        --track-color "#${config.colorScheme.palette.base03}"
+    '';
+  };
+
   # Waybar's control-center entry only makes sense while the panel is enabled.
   controlCenterEnabled =
     config.programs.quickshellControlCenter.controlCenter.enable or false;
@@ -89,6 +107,7 @@ in
     volumeScript
     brightnessScript
     controlCenterStatus
+    sysmon
     pavucontrol
     (pkgs.writeShellApplication {
       name = "modcopypaste.sh";
@@ -214,12 +233,21 @@ in
         modules-right =
           (if controlCenterEnabled then [ "custom/controlcenter" ] else [ "network" "pulseaudio" ])
           ++ [
-            "cpu"
-            "memory"
+            "custom/sysmon"
             "battery"
             "tray"
             "custom/powermenu"
           ];
+
+        "custom/sysmon" = {
+          exec = "waybar-sysmon";
+          interval = 2;
+          return-type = "json";
+          tooltip = true;
+          image-path = "${config.home.homeDirectory}/.cache/waybar/waybar-sysmon.png";
+          icon-size = 22;
+          on-click = "kitty -e btop";
+        };
 
         "custom/controlcenter" = {
           exec = "controlcenter-status.sh";
