@@ -87,21 +87,29 @@ PanelWindow {
     Item {
         id: panel
 
-        anchors.fill: parent
+        width: parent.width
+        height: parent.height
 
         opacity: win.shown ? 1.0 : 0.0
-        y: win.shown ? 0 : -18
-        scale: win.shown ? 1.0 : 0.97
-        transformOrigin: Item.TopRight
+        y: win.shown ? 0 : -16
+        scale: win.shown ? 1.0 : 0.90
+        transformOrigin: Item.TopLeft
 
         Behavior on opacity {
-            NumberAnimation { duration: win.shown ? 220 : 140; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: win.shown ? 180 : 110; easing.type: Easing.OutCubic }
         }
         Behavior on y {
-            NumberAnimation { duration: win.shown ? 260 : 150; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: win.shown ? 420 : 140
+                easing.type: win.shown ? Easing.OutBack : Easing.InCubic
+                easing.overshoot: 1.6
+            }
         }
         Behavior on scale {
-            NumberAnimation { duration: win.shown ? 260 : 150; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: win.shown ? 360 : 140
+                easing.type: win.shown ? Easing.OutCubic : Easing.InCubic
+            }
         }
 
         Rectangle {
