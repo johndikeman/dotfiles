@@ -20,6 +20,7 @@
 #battery,
 #pulseaudio,
 #custom-controlcenter,
+#custom-sysmon,
 #network,
 #bluetooth,
 #temperature,
@@ -92,6 +93,12 @@ window#waybar {
 	box-shadow: 0 @shadow_y@ 0px shade(#@base02@, 0.8);
 	margin-left: 60px;
 	margin-right: 60px;
+}
+
+#custom-sysmon {
+	background: transparent;
+	padding: 0 2px;
+	margin: 5px 6px;
 }
 
 #clock {
