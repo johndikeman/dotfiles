@@ -211,6 +211,17 @@ PanelWindow {
                     accent: theme.orange
                     onClicked: Quickshell.execDetached(["pavucontrol"])
                 }
+
+                ToggleTile {
+                    Layout.fillWidth: true
+                    icon: "⏻"
+                    label: "power"
+                    accent: theme.red
+                    onClicked: {
+                        win.dismissRequested();
+                        Quickshell.execDetached(["powermenu.sh"]);
+                    }
+                }
             }
 
             // ---- wifi -------------------------------------------------

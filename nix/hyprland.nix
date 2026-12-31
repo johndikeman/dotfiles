@@ -276,7 +276,7 @@ in
           interval = 1800;
           return-type = "json";
           tooltip = true;
-          on-click = "powermenu.sh";
+          on-click = "quickshell ipc -c control-center call controlCenter toggle";
         };
 
         "hyprland/workspaces" = {

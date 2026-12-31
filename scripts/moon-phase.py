@@ -95,7 +95,8 @@ def main():
     tooltip = (
         f"{NAMES[index]}\n"
         f"illumination {illumination:.0f}%\n"
-        f"moon age {age:.1f} days"
+        f"moon age {age:.1f} days\n"
+        "click: control center"
     )
     print(json.dumps({"text": text, "tooltip": tooltip, "class": "moon"}))
 
