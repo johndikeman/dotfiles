@@ -8,6 +8,7 @@ into a control center:
 - bluetooth on/off + scan, nearby/saved device list with battery, pair/connect,
   and a `use audio` action that makes a connected headset/speaker the default sink
 - master output volume + mute
+- screen brightness slider (hidden if the machine has no backlight)
 - output and input device pickers
 - per-application volume and per-application output routing (move a stream to
   another sink with `pactl move-sink-input`)
